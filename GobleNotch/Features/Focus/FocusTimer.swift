@@ -74,7 +74,7 @@ final class FocusTimer: NotchFeature {
         env?.showToast("Focus done · take a break")
     }
 
-    static func format(_ t: TimeInterval) -> String {
+    nonisolated static func format(_ t: TimeInterval) -> String {   // pure, callable anywhere
         t > 60 ? "\(Int(ceil(t / 60)))m" : "\(Int(ceil(t)))s"
     }
 }

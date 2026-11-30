@@ -153,7 +153,8 @@ final class ConverterTests: XCTestCase {
         let d = CGImageDestinationCreateWithURL(src as CFURL, "public.png" as CFString, 1, nil)!
         CGImageDestinationAddImage(d, ctx.makeImage()!, nil); XCTAssertTrue(CGImageDestinationFinalize(d))
 
-        let out = try await XCTUnwrap(Converter.convert(src, to: .jpg) { _ in })
+        let converted = try await Converter.convert(src, to: .jpg) { _ in }
+        let out = try XCTUnwrap(converted)
         XCTAssertEqual(out.pathExtension, "jpg")
         let img = try XCTUnwrap(CGImageSourceCreateWithURL(out as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
         XCTAssertEqual(img.width, 20)
