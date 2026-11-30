@@ -40,9 +40,9 @@ struct NotchRootView: View {
         }
     }
 
-    /// Smoked glass darkness from Settings → Look.
+    /// Smoked glass darkness + theme tint from Settings → Look (themes other than Smoke are Pro).
     private var smokedTint: Color {
-        Color(red: 14 / 255, green: 14 / 255, blue: 22 / 255).opacity(env.settings.glassTint)
+        env.settings.effectiveGlassTheme.tint.opacity(env.settings.glassTint)
     }
 
     @ViewBuilder

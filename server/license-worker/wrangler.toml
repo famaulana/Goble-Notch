@@ -1,0 +1,23 @@
+name = "goble-license"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# wrangler kv namespace create LICENSES  → paste the id here
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+# Lemon Squeezy → Settings → Stores (number), and the Supporter variant's id.
+LS_STORE_ID = ""
+LS_SUPPORTER_VARIANT_ID = ""
+# Mayar → product page of each "Software License" product.
+MAYAR_PRO_PRODUCT_ID = ""
+MAYAR_SUPPORTER_PRODUCT_ID = ""
+# Use https://api.mayar.club while testing with Mayar's sandbox.
+MAYAR_API_BASE = "https://api.mayar.id"
+
+# Secrets (never in this file):
+#   wrangler secret put LICENSE_PRIVATE_KEY   (from scripts/pro/make-license-keys.mjs)
+#   wrangler secret put LICENSE_PUBLIC_KEY
+#   wrangler secret put MAYAR_API_KEY

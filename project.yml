@@ -44,8 +44,8 @@ targets:
         INFOPLIST_FILE: Config/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: Config/GobleNotch.entitlements
-        MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "100"
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "110"
         MTL_FAST_MATH: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Release signing: scripts/release.sh passes DEVELOPMENT_TEAM + "Developer ID Application".

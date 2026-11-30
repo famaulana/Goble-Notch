@@ -22,6 +22,9 @@ enum PetSpecies: String, CaseIterable, Codable, Identifiable {
 struct PetLook: Equatable {
     var species: PetSpecies
     var color: Color
+    /// Pip Wardrobe (Pro). AppSettings.petLook only fills these in while Pro is on.
+    var hat: PetHat = .noHat
+    var skin: PetSkin = .plain
 
     /// Curated palette; the colour well allows any colour on top of these.
     static let palette: [(name: String, hex: String)] = [
@@ -76,7 +79,7 @@ struct PetSpriteView: View {
         let x = (travel * CGFloat(phase)).rounded()
         let y = sz.height - size - hop
         let blink = animated && state != .napping && fmod(t, 4.2) < 0.15
-        PixelPet.draw(&gc, species: look.species, color: look.color, frame: frame,
+        PixelPet.draw(&gc, look: look, frame: frame,
                       eyesClosed: state == .napping || state == .happy || blink,
                       origin: CGPoint(x: x, y: y), pixel: pixel, facingLeft: facingLeft)
 

@@ -32,11 +32,12 @@ enum TodaySide: String, CaseIterable, Codable {
 
 /// Things that can take over the closed notch's ears.
 enum EarSource: String, CaseIterable, Codable, Identifiable {
-    case compression, music, timer, meeting, shelf
+    case compression, agent, music, timer, meeting, shelf
     var id: Self { self }
     var title: String {
         switch self {
         case .compression: "File jobs (compress, convert)"
+        case .agent: "AI agents (Agent Island)"
         case .music: "Now playing"
         case .timer: "Focus timer"
         case .meeting: "Meeting in < 15 min"
@@ -46,6 +47,7 @@ enum EarSource: String, CaseIterable, Codable, Identifiable {
     init?(_ p: EarPriority) {
         switch p {
         case .compression: self = .compression
+        case .agentAsk, .agentWorking: self = .agent
         case .music: self = .music
         case .timer: self = .timer
         case .meeting: self = .meeting
@@ -147,7 +149,32 @@ final class AppSettings {
     var petOnVirtualNotch: Bool { didSet { save(petOnVirtualNotch, "petOnVirtualNotch") } }
     var petSpecies: PetSpecies { didSet { save(petSpecies.rawValue, "petSpecies") } }
     var petColorHex: String { didSet { save(petColorHex, "petColor") } }
-    var petLook: PetLook { PetLook(species: petSpecies, color: Color(hex: petColorHex)) }
+    var petHat: PetHat { didSet { save(petHat.rawValue, "petHat") } }
+    var petSkin: PetSkin { didSet { save(petSkin.rawValue, "petSkin") } }
+    /// Hat and skin are Pip Wardrobe (Pro): they only show while Pro is on.
+    var petLook: PetLook {
+        let pro = isPro()
+        let skin = pro && (petSkin != .gold || isSupporter()) ? petSkin : .plain   // golden Pip = Supporter
+        return PetLook(species: petSpecies, color: Color(hex: petColorHex),
+                       hat: pro ? petHat : .noHat, skin: skin)
+    }
+
+    // Goble Pro
+    /// Set by AppEnvironment; reads the observable ProStore, so views refresh when Pro changes.
+    @ObservationIgnored var isPro: () -> Bool = { false }
+    @ObservationIgnored var isSupporter: () -> Bool = { false }
+    var glassTheme: GlassTheme { didSet { save(glassTheme.rawValue, "glassTheme") } }
+    var effectiveGlassTheme: GlassTheme { isPro() ? glassTheme : .smoke }
+    var showLyrics: Bool { didSet { save(showLyrics, "showLyrics") } }
+    var agentsEnabled: Bool { didSet { save(agentsEnabled, "agentsEnabled") } }
+    /// Open the notch on the Agents page when an agent asks for permission.
+    var agentAutoOpen: Bool { didSet { save(agentAutoOpen, "agentAutoOpen") } }
+    /// After this many seconds without an answer in the notch, the agent asks in its terminal.
+    var agentWaitSeconds: Double { didSet { save(agentWaitSeconds, "agentWaitSeconds") } }
+    var agentSounds: Bool { didSet { save(agentSounds, "agentSounds") } }
+    var presets: [CompressionPreset] { didSet { saveCodable(presets, "presets") } }
+    var watchFolders: [WatchFolder] { didSet { saveCodable(watchFolders, "watchFolders") } }
+    var syncEnabled: Bool { didSet { save(syncEnabled, "syncEnabled") } }
 
     // Widgets
     /// Empty = use the Mac's location.
@@ -180,6 +207,13 @@ final class AppSettings {
             }
             d.set(true, forKey: "migratedClipboardPage")
         }
+        // Migration: Agents page (Goble Pro) added after Clipboard.
+        if !d.bool(forKey: "migratedAgentsPage") {
+            if !pages.contains(.agents) {
+                pages.insert(.agents, at: (pages.firstIndex(of: .clipboard).map { $0 + 1 }) ?? pages.endIndex)
+            }
+            d.set(true, forKey: "migratedAgentsPage")
+        }
         enabledPages = pages
         lastPage = PageID(rawValue: d.string(forKey: "lastPage") ?? "") ?? .music
         glassEnabled = d.object(forKey: "glassEnabled") as? Bool ?? true
@@ -198,6 +232,17 @@ final class AppSettings {
         petOnVirtualNotch = d.object(forKey: "petOnVirtualNotch") as? Bool ?? true
         petSpecies = PetSpecies(rawValue: d.string(forKey: "petSpecies") ?? "") ?? .blob
         petColorHex = d.string(forKey: "petColor") ?? "8DEDCC"
+        petHat = PetHat(rawValue: d.string(forKey: "petHat") ?? "") ?? .noHat
+        petSkin = PetSkin(rawValue: d.string(forKey: "petSkin") ?? "") ?? .plain
+        glassTheme = GlassTheme(rawValue: d.string(forKey: "glassTheme") ?? "") ?? .smoke
+        showLyrics = d.object(forKey: "showLyrics") as? Bool ?? true
+        agentsEnabled = d.object(forKey: "agentsEnabled") as? Bool ?? false
+        agentAutoOpen = d.object(forKey: "agentAutoOpen") as? Bool ?? true
+        agentWaitSeconds = d.object(forKey: "agentWaitSeconds") as? Double ?? 45
+        agentSounds = d.object(forKey: "agentSounds") as? Bool ?? true
+        presets = Self.loadCodable(d, "presets") ?? CompressionPreset.builtIns
+        watchFolders = Self.loadCodable(d, "watchFolders") ?? []
+        syncEnabled = d.object(forKey: "syncEnabled") as? Bool ?? false
         lastFocusMinutes = d.object(forKey: "focusMinutes") as? Int ?? 25
         weatherCity = d.string(forKey: "weatherCity") ?? ""
         useFahrenheit = d.object(forKey: "useFahrenheit") as? Bool ?? (Locale.current.measurementSystem == .us)
@@ -206,7 +251,13 @@ final class AppSettings {
         seenHelp = d.stringArray(forKey: "seenHelp") ?? []
         motionLevel = MotionLevel(rawValue: d.string(forKey: "motionLevel") ?? "") ?? .full
         glassTint = d.object(forKey: "glassTint") as? Double ?? 0.42
-        earSources = d.stringArray(forKey: "earSources")?.compactMap(EarSource.init(rawValue:)) ?? EarSource.allCases
+        var ears = d.stringArray(forKey: "earSources")?.compactMap(EarSource.init(rawValue:)) ?? EarSource.allCases
+        // Migration: Agent Island added a new ear source (on by default; it only shows with Pro).
+        if !d.bool(forKey: "migratedAgentEar") {
+            if !ears.contains(.agent) { ears.insert(.agent, at: ears.firstIndex(of: .music) ?? ears.endIndex) }
+            d.set(true, forKey: "migratedAgentEar")
+        }
+        earSources = ears
         notchHotkey = Self.loadCodable(d, "notchHotkey") ?? .openNotch
         clipboardHotkey = Self.loadCodable(d, "clipboardHotkey") ?? .clipboard
         disabledShakeActions = d.stringArray(forKey: "disabledShakeActions") ?? []
@@ -227,7 +278,8 @@ final class AppSettings {
                     "notchHotkey", "clipboardHotkey", "shakeEnabled", "shakeSensitivity", "shakeExcluded",
                     "disabledShakeActions", "compressionLevel", "jpegQuality", "aggressiveQuality", "maxImageDimension", "clipboardEnabled",
                     "clipboardLimit", "menuBarHiding", "petOnVirtualNotch", "petSpecies", "petColor", "weatherCity",
-                    "useFahrenheit", "widgetCards", "todaySide"] {
+                    "useFahrenheit", "widgetCards", "todaySide", "petHat", "petSkin", "glassTheme", "showLyrics",
+                    "agentAutoOpen", "agentWaitSeconds", "agentSounds"] {
             defaults.removeObject(forKey: key)
         }
         let fresh = AppSettings()
@@ -244,6 +296,8 @@ final class AppSettings {
         menuBarHidingEnabled = fresh.menuBarHidingEnabled; petOnVirtualNotch = fresh.petOnVirtualNotch
         petSpecies = fresh.petSpecies; petColorHex = fresh.petColorHex; weatherCity = ""; useFahrenheit = fresh.useFahrenheit
         widgetCards = WidgetCard.allCases; todaySide = .reminders
+        petHat = .noHat; petSkin = .plain; glassTheme = .smoke; showLyrics = true
+        agentAutoOpen = true; agentWaitSeconds = 45; agentSounds = true
     }
 
     private func save(_ value: Any, _ key: String) { defaults.set(value, forKey: key) }

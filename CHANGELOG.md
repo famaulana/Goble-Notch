@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.0 — Goble Pro
+
+**Nothing that was free changed.** Everything you can do by hand stays free, forever. Goble Pro adds new extras on top: one-time $12 · Rp 99.000 (launch $9 · Rp 79.000), 2 Macs, with a 14-day trial that needs no account.
+
+**Goble Pro**
+- **Agent Island**: a new Agents page and ears for Claude Code (official hooks) and Codex (`notify`). See each session's project and state, Allow / Deny permission requests from the notch, or hand them back to the terminal; a chime when an agent finishes. Local only (127.0.0.1, per-install token). Unanswered requests go back to the terminal after 45 s (adjustable).
+- **Automations**: presets (Under 10 MB, Instagram, Web, Email 5 MB, or your own: target size, long edge, format) as Shake-to-Act bubbles; watch folders that compress new images, videos and PDFs (one click for the Screenshots folder), optionally replacing the original; "Compress Files with Goble Notch" in the Shortcuts app.
+- **Synced lyrics** on the Music page from LRCLIB (free, open, no account). Cached on disk.
+- **Pip Wardrobe**: 9 hats (incl. peci and Merah Putih) and 3 skins (Ghost, Starry, and Golden for Supporters).
+- **More games**: Catch and Hop, with their own high scores.
+- **Glass themes**: Honey, Ocean, Rose, Forest, Grape, Midnight.
+- **Sync**: settings, pet, theme, bubbles and presets through iCloud Drive.
+- Settings → Goble Pro: trial, licence key (Lemon Squeezy or Mayar/QRIS), "Move to another Mac". The key is checked once; the signed licence is verified offline after that.
+
+**Also**
+- The Agents page only joins the page dots with Pro, so the free app never shows a locked page.
+
 ## 1.0.0 — 2026-11-30
 
 First release. Apple Silicon, macOS 14+.

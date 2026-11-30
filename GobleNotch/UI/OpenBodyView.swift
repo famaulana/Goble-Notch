@@ -84,6 +84,7 @@ struct OpenBodyView: View {
         case .widgets: WidgetsPage(hub: env.widgets)
         case .shelf: ShelfPage(shelf: env.shelf)
         case .clipboard: ClipboardPage(history: env.clipboard, model: model)
+        case .agents: AgentsPage(hub: env.agents)
         case .mirror: MirrorPage(service: env.mirror)
         case .apps: AppsPage(store: env.apps)
         case .play: PlayPage(engine: env.play)

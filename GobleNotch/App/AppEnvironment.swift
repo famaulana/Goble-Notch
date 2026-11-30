@@ -12,6 +12,12 @@ final class AppEnvironment {
     @ObservationIgnored var onDisplaySettingsChanged: (() -> Void)?
     /// Set by AppDelegate: re-registers global shortcuts after they're changed in Settings.
     @ObservationIgnored var onHotkeysChanged: (() -> Void)?
+    /// Set by AppDelegate: shows the Settings window.
+    @ObservationIgnored var onOpenSettings: (() -> Void)?
+    /// Set by AppDelegate: opens the notch on the Agents page (an agent is asking).
+    @ObservationIgnored var onAgentNeedsYou: (() -> Void)?
+    /// Settings section to jump to the next time Settings shows (e.g. "See Goble Pro").
+    var requestedSettingsSection: SettingsView.Section?
 
     // Feature modules — all first-class, same lifecycle contract (Core/Feature.swift).
     let shelf: ShelfStore
@@ -28,6 +34,13 @@ final class AppEnvironment {
     let focus: FocusTimer
     let widgets: WidgetsHub
     let updates = UpdateChecker()
+
+    // Goble Pro (claude/pro-plan.md): new features only, nothing free moves behind it.
+    let pro = ProStore()
+    let lyrics = LyricsService()
+    let agents: AgentHub
+    let automations = AutomationCenter()
+    let sync = SyncService()
 
     /// Toasts shown under the notch ("Saved 12.4 MB").
     private(set) var toast: String?
@@ -46,15 +59,21 @@ final class AppEnvironment {
         clipboard = ClipboardHistory()
         focus = FocusTimer()
         widgets = WidgetsHub()
+        agents = AgentHub()
         shake = ShakeToActController()
         shake.env = self
         actions.env = self
         focus.env = self
         clipboard.env = self
+        agents.env = self
+        automations.env = self
+        sync.env = self
+        settings.isPro = { [weak self] in self?.pro.isPro ?? false }
+        settings.isSupporter = { [weak self] in self?.pro.isSupporter ?? false }
     }
 
     private var allFeatures: [NotchFeature] {
-        [shelf, compression, music, calendar, widgets, mirror, apps, play, menuBar, clipboard, focus]
+        [shelf, compression, music, calendar, widgets, mirror, apps, play, menuBar, clipboard, focus, agents]
     }
 
     func start() {
@@ -66,11 +85,19 @@ final class AppEnvironment {
         shake.start()
         updates.onFound = { [weak self] r in self?.showToast("Goble Notch \(r.version) is available · Settings → General") }
         updates.start()
+        automations.reconcile()
+        sync.reconcile()
+        if pro.consumeTrialEndedNotice() {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(3))
+                self?.showToast("Your Pro trial ended. Everything free keeps working.")
+            }
+        }
         // Displays asleep / screen locked: stop background checks entirely, resume on return.
         EnergyMonitor.shared.onAwayChange = { [weak self] away in
             guard let self else { return }
             self.clipboard.setEnabled(!away && self.settings.clipboardEnabled)
-            if !away { self.music.resync() }
+            if !away { self.music.resync(); self.sync.resume(); self.proStatusChanged() }
         }
     }
 
@@ -81,6 +108,7 @@ final class AppEnvironment {
         case .widgets: widgets
         case .shelf: shelf
         case .clipboard: clipboard
+        case .agents: agents
         case .mirror: mirror
         case .apps: apps
         case .play: play
@@ -94,6 +122,18 @@ final class AppEnvironment {
             .filter { ear in EarSource(ear.priority).map { allowed.contains($0) } ?? true }
             .max { $0.priority < $1.priority }
             ?? EarState(priority: .idle, left: .none, right: .none)
+    }
+
+    /// Pro turned on/off (trial started, key activated, trial over): start/stop Pro services.
+    func proStatusChanged() {
+        agents.reconcile()
+        automations.reconcile()
+        sync.reconcile()
+    }
+
+    func openSettings(_ section: SettingsView.Section? = nil) {
+        if let section { requestedSettingsSection = section }
+        onOpenSettings?()
     }
 
     func notchDidChange(open: Bool) {

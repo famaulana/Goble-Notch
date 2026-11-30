@@ -8,11 +8,14 @@ struct SettingsView: View {
     @State private var section: Section = .general
 
     enum Section: String, CaseIterable, Identifiable {
-        case general, pages, look, ears, widgets, shake, files, clipboard, shortcuts, menuBar, permissions
+        case general, pro, pages, look, ears, widgets, shake, files, automations, agents, clipboard, shortcuts, menuBar, permissions
         var id: Self { self }
         var title: String {
             switch self {
             case .general: "General"
+            case .pro: "Goble Pro"
+            case .automations: "Automations"
+            case .agents: "Agent Island"
             case .pages: "Pages"
             case .look: "Look & Motion"
             case .ears: "Live Activities"
@@ -28,6 +31,9 @@ struct SettingsView: View {
         var symbol: String {
             switch self {
             case .general: "gearshape"
+            case .pro: "sparkles"
+            case .automations: "wand.and.stars"
+            case .agents: "terminal"
             case .pages: "rectangle.split.3x1"
             case .look: "paintbrush"
             case .ears: "capsule.tophalf.filled"
@@ -52,6 +58,9 @@ struct SettingsView: View {
             Group {
                 switch section {
                 case .general: GeneralPane()
+                case .pro: ProPane()
+                case .automations: AutomationsPane()
+                case .agents: AgentsPane()
                 case .pages: PagesPane()
                 case .look: LookPane()
                 case .ears: EarsPane()
@@ -68,11 +77,20 @@ struct SettingsView: View {
             .navigationTitle(section.title)
         }
         .frame(minWidth: 720, minHeight: 520)
+        .onAppear(perform: takeRequestedSection)
+        .onChange(of: env.requestedSettingsSection) { _, _ in takeRequestedSection() }
+    }
+
+    /// "See Goble Pro" and similar buttons ask for a section before opening the window.
+    private func takeRequestedSection() {
+        guard let wanted = env.requestedSettingsSection else { return }
+        section = wanted
+        env.requestedSettingsSection = nil
     }
 }
 
 /// Grey explanation line under a control.
-private struct Hint: View {
+struct Hint: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
@@ -285,6 +303,25 @@ private struct LookPane: View {
                             .frame(width: 220)
                     }
                     Hint("How much of your wallpaper glows through the open notch.")
+                    LabeledContent {
+                        HStack(spacing: 8) {
+                            ForEach(GlassTheme.allCases) { theme in
+                                let locked = theme.isPro && !env.pro.has(.themes)
+                                Button {
+                                    if locked { env.openSettings(.pro) } else { s.glassTheme = theme }
+                                } label: {
+                                    Circle().fill(theme.swatch).frame(width: 20, height: 20)
+                                        .overlay(Circle().strokeBorder(.white, lineWidth: s.glassTheme == theme && !locked ? 2 : 0))
+                                        .overlay { if locked { Image(systemName: "lock.fill").font(.system(size: 8)).foregroundStyle(.white) } }
+                                }
+                                .buttonStyle(.plain)
+                                .help(theme.isPro ? "\(theme.title) (Pro)" : theme.title)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 6) { Text("Theme"); if !env.pro.has(.themes) { ProBadge() } }
+                    }
+                    Hint("A tint mixed into the glass. Smoke is the classic look.")
                     Toggle("Blur only after the open animation", isOn: $s.deferGlassUntilSettled)
                     Hint("Turn on if opening ever feels choppy on your Mac.")
                 }

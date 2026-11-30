@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The six pages of the open notch, in swipe order (design-glass-layout.md).
 enum PageID: String, CaseIterable, Identifiable, Codable {
-    case music, today, widgets, shelf, clipboard, mirror, apps, play
+    case music, today, widgets, shelf, clipboard, agents, mirror, apps, play
 
     var id: Self { self }
 
@@ -14,6 +14,7 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
         case .widgets: "Widgets"
         case .shelf: "Shelf"
         case .clipboard: "Clipboard"
+        case .agents: "Agents"
         case .mirror: "Mirror"
         case .apps: "Apps"
         case .play: "Play"
@@ -27,6 +28,7 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
         case .widgets: "square.grid.2x2"
         case .shelf: "tray.full"
         case .clipboard: "doc.on.clipboard"
+        case .agents: "terminal"
         case .mirror: "person.crop.square"
         case .apps: "app.badge"
         case .play: "pawprint"
@@ -41,9 +43,10 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
         case .widgets: "Weather, system load, a scratch note and a colour picker."
         case .shelf: "A temporary place to keep files while you work."
         case .clipboard: "Everything you copied recently, images included."
+        case .agents: "Agent Island (Pro): Claude Code and Codex sessions, and their permission requests."
         case .mirror: "A quick camera and mic check before a call."
         case .apps: "Your favourite apps and Shortcuts, one click away."
-        case .play: "Your desk pet and two mini games."
+        case .play: "Your desk pet and mini games."
         }
     }
 
@@ -78,6 +81,12 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
             "←/→ or 1–9 to pick, ↩ to paste into the app you were in.",
             "Copies from password managers are never saved.",
         ]
+        case .agents: [
+            "Turn it on in Settings → Agent Island; it connects Claude Code and Codex for you.",
+            "When an agent asks to run something, Allow or Deny it right here.",
+            "Not sure? “In terminal” hands the question back to the agent's terminal.",
+            "You'll hear a chime when an agent finishes.",
+        ]
         case .mirror: [
             "The camera turns off as soon as you leave this page.",
             "The Mirror switch flips the image left ↔ right.",
@@ -90,7 +99,8 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
         case .play: [
             "Click to throw the ball, or drag and release to throw harder.",
             "🥕 feeds, ✋ pets. You can also click the pet.",
-            "🎨 changes the pet and its colour.",
+            "🎨 changes the pet and its colour (and, with Pro, its hat and skin).",
+            "Runner is free. Catch and Hop come with Goble Pro.",
         ]
         }
     }
@@ -105,9 +115,9 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
 }
 
 /// Ear priority when the notch is closed:
-/// compression > music > focus timer > meeting < 15 min > shelf > idle.
+/// compression > agent asking > music > agent working > focus timer > meeting < 15 min > shelf > idle.
 enum EarPriority: Int, Comparable {
-    case idle = 0, shelf, meeting, timer, music, compression
+    case idle = 0, shelf, meeting, timer, agentWorking, music, agentAsk, compression
     static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
 }
 

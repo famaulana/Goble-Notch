@@ -114,7 +114,7 @@ final class MenuBarPetBrain {
         let frame: PixelPet.Frame = moving ? (Int(t * 8) % 2 == 0 ? .walkA : .walkB) : .sit
         let blink = !napping && fmod(t, 4.2) < 0.15
         let origin = CGPoint(x: (x.isNaN ? 0 : x).rounded(), y: sz.height - size - hop)
-        PixelPet.draw(&gc, species: look.species, color: look.color, frame: frame,
+        PixelPet.draw(&gc, look: look, frame: frame,
                       eyesClosed: napping || petted || blink, origin: origin, pixel: pixel, facingLeft: facingLeft)
 
         if napping {

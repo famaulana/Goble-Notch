@@ -238,17 +238,46 @@ Click the status pill at the left of the header → choose **5, 15, 25 or 50 min
 
 ---
 
+## Goble Pro
+
+**Everything you can do by hand stays free, forever.** Unlimited compress and convert, Shelf, Clipboard, Music, Today, Widgets, Mirror, Apps, menu-bar hiding, your pet and the Runner game never move behind a paywall. Pro adds *new* superpowers on top, for a one-time price.
+
+| | |
+|---|---|
+| 🤖 **Agent Island** | Claude Code and Codex in the notch. See what each session is doing, **Allow / Deny** permission requests without switching to the terminal, and hear a chime when an agent finishes. Uses Claude Code's official hooks and Codex's `notify`; everything stays on `127.0.0.1`. |
+| 🪄 **Automations** | Saved presets (**Under 10 MB**, **Instagram 1080**, **Web WebP**, your own) as Shake-to-Act bubbles, **watch folders** that compress new screenshots for you, and a **Compress Files** action in the Shortcuts app. |
+| 🎤 **Synced lyrics** | Lyrics that follow the song on the Music page, from the free and open [LRCLIB](https://lrclib.net). |
+| 🎩 **Pip Wardrobe** | Hats (peci, Merah Putih, Santa, crown, party hat…) and skins (Ghost, Starry, and Golden for Supporters). |
+| 🎮 **More games** | **Catch** and **Hop** join Runner on the Play page. |
+| 🎨 **Glass themes** | Honey, Ocean, Rose, Forest, Grape and Midnight tints. |
+| ☁️ **Sync** | Pet, theme, pages, bubbles and presets follow you to every Mac through iCloud Drive. |
+
+| Plan | Price | Macs |
+|---|---|---|
+| **Free** | $0 | all of them |
+| **Pro** | **$12** · Rp 99.000 (launch: $9 · Rp 79.000) | 2 |
+| **Supporter** | $29 · Rp 299.000 · golden Pip + your name in the credits | 5 |
+
+One-time, no subscription, includes every 1.x and 2.x update. **Try every Pro feature free for 14 days**: no account, no card. When the trial ends, everything free keeps working and you get one quiet note, never a nag. Pay by card or PayPal (Lemon Squeezy), or **QRIS / e-wallet** (Mayar).
+
+Activation checks your key once, then Goble never phones home. Building from source? Debug builds have Pro on, and you're welcome to use it. Pro exists for people who want the signed app and want to fund the work.
+
+---
+
 ## Settings worth knowing
 
 | Section | What you can change |
 |---|---|
 | **General** | Launch at login, open on hover + delay, which page opens first, displays (built-in / main / all, virtual notch on screens without one), haptics, **updates**, **live CPU & memory readout** |
-| **Pages** | Show/hide and reorder the 8 pages |
-| **Look & Motion** | Glass darkness, how lively the motion is (or off), your pet and colour |
+| **Goble Pro** | Trial, licence key, what's included, sync between Macs |
+| **Pages** | Show/hide and reorder the pages |
+| **Look & Motion** | Glass darkness and theme, how lively the motion is (or off), your pet, colour and wardrobe |
 | **Live Activities** | What may show in the closed notch's ears |
 | **Widgets** | Cards, order, city, °C / °F |
 | **Shake-to-Act** | Which bubbles appear for each file type, sensitivity |
 | **Compression** | Best / Balanced / Smallest, optional Homebrew boosters |
+| **Automations** *(Pro)* | Presets and watch folders |
+| **Agent Island** *(Pro)* | Connect Claude Code / Codex, wait time, sounds |
 | **Clipboard** | On/off, history length |
 | **Shortcuts** | Record your own shortcuts |
 | **Menu Bar** | Hidden-icons setup for your macOS version |
@@ -303,13 +332,15 @@ Change them in *Settings → Shortcuts*.
 
 **How do I update?** The app checks once a day and tells you. You can also click *Settings → General → Check Now*.
 
-**Is it really free?** Yes, and open source under GPL-3.0. If it saves you time, see below. ☕
+**Is it really free?** Yes, and open source under GPL-3.0. Everything you can do by hand is free forever. [Goble Pro](#goble-pro) only adds new extras (agents in the notch, automations, lyrics, wardrobe, games, themes, sync). If it saves you time, see below. ☕
+
+**Does Agent Island change my Claude Code setup?** It adds a few entries to `~/.claude/settings.json` (a backup is saved next to it the first time) and removes exactly those when you disconnect. If Goble Notch isn't running, the hook does nothing and Claude Code behaves as usual. If you don't answer in the notch in time (45 s by default), the question goes back to the terminal.
 
 ---
 
 ## Support the project
 
-Goble Notch is made by one person, [Ghups](https://github.com/famaulana), in Indonesia, in spare time. It's free and will stay that way. If it saves you a few clicks a day:
+Goble Notch is made by one person, [Ghups](https://github.com/famaulana), in Indonesia, in spare time. It's free and will stay that way. If it saves you a few clicks a day, [Goble Pro](#goble-pro) is the best way to support it, or:
 
 <p align="center">
   <a href="https://trakteer.id/famaulana/gift" target="_blank"><img src="docs/assets/support-trakteer.svg" height="56" alt="Treat me on Trakteer"></a>
@@ -365,12 +396,15 @@ GobleNotch/
   Notch/             panel, geometry, pointer + shake detection, view model, multi-screen
   DesignSystem/      tokens, motion, notch shape, glass, components
   UI/                closed ears, open body (header, pager), drop zones
+  Core/Pro/          Goble Pro: licence + trial (ProStore), iCloud Drive sync
   Features/          Shelf · Compression · ShakeToAct · Music · Calendar · Widgets ·
-                     Clipboard · Mirror · Apps · Play · MenuBar · Focus
+                     Clipboard · Mirror · Apps · Play · MenuBar · Focus ·
+                     Agents (Pro) · Automations (Pro)
   Settings/          Settings window, permissions
 GobleNotchTests/     unit tests
 docs/                implementation plan, design system, performance rules
-scripts/             bootstrap, release, size report, icon generator
+scripts/             bootstrap, release, size report, icon generator, Pro licence keys
+server/license-worker/  Cloudflare Worker that checks Pro keys (see its README)
 ```
 
 ### Contributing

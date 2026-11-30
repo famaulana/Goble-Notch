@@ -63,7 +63,8 @@ final class ShakeToActController {
         guard let env else { return }
         let urls = env.pointer.currentDragURLs()
         guard !urls.isEmpty else { return }
-        let actions = FileActionCatalog.actions(for: urls, disabled: Set(env.settings.disabledShakeActions))
+        let actions = FileActionCatalog.actions(for: urls, disabled: Set(env.settings.disabledShakeActions),
+                                                presets: env.pro.has(.automations) ? env.settings.presets : [])
         guard !actions.isEmpty else { return }
         model.actions = actions
         model.fileCount = urls.count

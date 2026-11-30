@@ -16,9 +16,14 @@ final class PlayEngine: NotchFeature {
     var mode: Mode = .pet
     /// The Play page playground (pet position, ball, food, hearts).
     @ObservationIgnored let world = FetchWorld()
-    private(set) var highScore: Int
+    private(set) var highScores: [Mode: Int]
 
-    enum Mode: String, CaseIterable { case pet = "Pip", runner = "Runner" }
+    enum Mode: String, CaseIterable {
+        case pet = "Pip", runner = "Runner", catcher = "Catch", hop = "Hop"
+        /// Catch and Hop are Goble Pro → More games.
+        var isPro: Bool { self == .catcher || self == .hop }
+        var scoreKey: String { self == .runner ? "runner.high" : "game.high.\(rawValue.lowercased())" }
+    }
 
     var page: PageID? { .play }
 
@@ -26,7 +31,7 @@ final class PlayEngine: NotchFeature {
         let d = UserDefaults.standard
         lastFed = d.object(forKey: "pip.fed") as? Date ?? .now
         lastPetted = d.object(forKey: "pip.petted") as? Date ?? .now
-        highScore = d.integer(forKey: "runner.high")
+        highScores = Dictionary(uniqueKeysWithValues: Mode.allCases.map { ($0, d.integer(forKey: $0.scoreKey)) })
     }
 
     /// 1 = full, 0 = starving; empties over ~8 h.
@@ -61,10 +66,13 @@ final class PlayEngine: NotchFeature {
         UserDefaults.standard.set(lastPetted, forKey: "pip.petted")
     }
 
-    func report(score: Int) {
-        guard score > highScore else { return }
-        highScore = score
-        UserDefaults.standard.set(score, forKey: "runner.high")
+    func highScore(for mode: Mode) -> Int { highScores[mode] ?? 0 }
+
+    func report(score: Int, for mode: Mode) {
+        played()
+        guard score > highScore(for: mode) else { return }
+        highScores[mode] = score
+        UserDefaults.standard.set(score, forKey: mode.scoreKey)
     }
 
     private func flash(_ state: PetState) {

@@ -177,3 +177,40 @@ final class ReliabilityTests: XCTestCase {
         XCTAssertLessThanOrEqual(ClipboardHistory.maxImageDiskBytes, 500_000_000)
     }
 }
+
+// MARK: - Goble Pro
+
+final class ProTests: XCTestCase {
+    func testLRCParsingHandlesMultipleStampsAndSorts() {
+        let lines = LyricsService.parseLRC("[00:12.50]Second\n[00:01.00][00:20.00]Chorus\nno stamp\n[ar:Artist]")
+        XCTAssertEqual(lines.map(\.text), ["Chorus", "Second", "Chorus"])
+        XCTAssertEqual(lines.first?.time ?? -1, 1, accuracy: 0.001)
+    }
+
+    func testLyricsIndexFindsCurrentLine() {
+        let lines = [LyricLine(time: 1, text: "a"), LyricLine(time: 5, text: "b"), LyricLine(time: 9, text: "c")]
+        XCTAssertNil(LyricsService.index(in: lines, at: 0.5))
+        XCTAssertEqual(LyricsService.index(in: lines, at: 5), 1)
+        XCTAssertEqual(LyricsService.index(in: lines, at: 100), 2)
+    }
+
+    func testPresetBubblesSitAfterCompressAndRespectKinds() {
+        let presets = CompressionPreset.builtIns
+        let image = FileActionCatalog.actions(for: [URL(fileURLWithPath: "/tmp/a.png")], disabled: [], presets: presets)
+        XCTAssertEqual(image.first, .compress)
+        XCTAssertEqual(image[1].title, "Under 10 MB")
+        XCTAssertLessThanOrEqual(image.count, Tokens.Size.lensMaxOnScreen)
+        let audio = FileActionCatalog.actions(for: [URL(fileURLWithPath: "/tmp/a.m4a")], disabled: [], presets: presets)
+        XCTAssertFalse(audio.contains { if case .preset = $0 { return true } else { return false } })
+    }
+
+    func testPresetSuffixIsFilenameSafe() {
+        XCTAssertEqual(CompressionPreset(name: "Under 10 MB").suffix, "-under-10-mb")
+        XCTAssertEqual(CompressionPreset(name: "Instagram / Reels!").suffix, "-instagram-reels")
+    }
+
+    func testForgedLicenceIsRejected() {
+        XCTAssertNil(ProStore.verify("eyJwbGFuIjoicHJvIn0.AAAA"))
+        XCTAssertNil(ProStore.verify("not-a-token"))
+    }
+}

@@ -29,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         finderServices.register()
         registerHotkeys()
         env.onHotkeysChanged = { [weak self] in self?.registerHotkeys() }
+        env.onOpenSettings = { [weak self] in self?.openSettings() }
+        env.onAgentNeedsYou = { [weak self] in self?.screens.showAgents() }
     }
 
     private func installStatusItem() {

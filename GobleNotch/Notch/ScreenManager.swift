@@ -30,6 +30,13 @@ final class ScreenManager {
         controllerUnderCursor()?.model.openPinned(on: .clipboard)
     }
 
+    /// An agent asks for permission: show the Agents page on the screen with the cursor,
+    /// without taking the keyboard away from whatever the user is typing in.
+    func showAgents() {
+        guard let model = controllerUnderCursor()?.model, !model.isOpen else { return }
+        model.openPinned(on: .agents, takeFocus: false)
+    }
+
     func controllerUnderCursor() -> NotchWindowController? {
         let p = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(p) }) else { return nil }

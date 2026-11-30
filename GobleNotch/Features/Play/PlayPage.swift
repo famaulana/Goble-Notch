@@ -12,7 +12,7 @@ struct PlayPage: View {
                 Picker("", selection: Binding(get: { engine.mode }, set: { engine.mode = $0 })) {
                     ForEach(PlayEngine.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 150).controlSize(.small)
+                .pickerStyle(.segmented).labelsHidden().frame(width: 250).controlSize(.small)
                 Spacer(minLength: Tokens.Spacing.s)
                 if engine.mode == .pet {
                     Need(symbol: "fork.knife", value: engine.fullness)
@@ -27,7 +27,8 @@ struct PlayPage: View {
                     }
                     .onChange(of: customizing) { _, open in notch.hold(open) }
                 } else {
-                    Text("Best \(engine.highScore)").font(Tokens.Typography.timecode).foregroundStyle(Tokens.Color.textSecondary)
+                    Text("Best \(engine.highScore(for: engine.mode))").font(Tokens.Typography.timecode)
+                        .foregroundStyle(Tokens.Color.textSecondary)
                 }
             }
             .frame(height: Tokens.Open.sectionBarHeight)
@@ -35,7 +36,15 @@ struct PlayPage: View {
             case .pet:
                 PetPlayground(engine: engine, look: env.settings.petLook)
             case .runner:
-                RunnerGameView(look: env.settings.petLook) { engine.report(score: $0) }
+                RunnerGameView(look: env.settings.petLook) { engine.report(score: $0, for: .runner) }
+            case .catcher, .hop:
+                if !env.pro.has(.games) {
+                    ProLockedView(feature: .games)
+                } else if engine.mode == .catcher {
+                    CatchGameView(look: env.settings.petLook) { engine.report(score: $0, for: .catcher) }
+                } else {
+                    HopGameView(look: env.settings.petLook) { engine.report(score: $0, for: .hop) }
+                }
             }
         }
     }
@@ -131,7 +140,7 @@ final class RunnerGame {
         // Pet sprite (2 pt per pixel), running frames while alive.
         let px: CGFloat = 2
         let frame: PixelPet.Frame = !running ? .sit : (y > 0 ? .walkA : (Int(distance / 18) % 2 == 0 ? .walkA : .walkB))
-        PixelPet.draw(&gc, species: look.species, color: look.color, frame: frame, eyesClosed: false,
+        PixelPet.draw(&gc, look: look, frame: frame, eyesClosed: false,
                       origin: CGPoint(x: 36, y: ground - CGFloat(PixelPet.height) * px - y), pixel: px, facingLeft: false)
         gc.draw(Text("\(score)").font(Tokens.Typography.timecode).foregroundColor(Tokens.Color.text),
                 at: CGPoint(x: size.width - 24, y: 12))
@@ -146,6 +155,7 @@ final class RunnerGame {
 /// Species grid (live mini previews) + colour palette + any colour.
 struct PetPicker: View {
     @Bindable var settings: AppSettings
+    @Environment(AppEnvironment.self) private var env
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
@@ -186,7 +196,65 @@ struct PetPicker: View {
                     .labelsHidden()
                     .accessibilityLabel("Custom colour")
             }
+            Wardrobe(settings: settings, pro: env.pro.has(.wardrobe), supporter: env.pro.isSupporter) { env.openSettings(.pro) }
         }
         .padding(Tokens.Spacing.l)
+    }
+}
+
+/// Pip Wardrobe (Goble Pro): hats and skins, previewed on the current pet.
+private struct Wardrobe: View {
+    @Bindable var settings: AppSettings
+    let pro: Bool
+    let supporter: Bool
+    let showPro: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+            HStack(spacing: 6) {
+                SectionLabel(text: "Wardrobe")
+                if !pro { ProBadge() }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: Tokens.Spacing.xs), count: 5),
+                      spacing: Tokens.Spacing.xs) {
+                ForEach(PetHat.allCases) { hat in
+                    tile(selected: settings.petHat == hat, help: hat.season.map { "\(hat.title) · \($0)" } ?? hat.title) {
+                        settings.petHat = hat
+                    } preview: {
+                        PetSpriteView(state: .idle, size: 18, look: preview(hat: hat, skin: settings.petSkin), animated: false)
+                    }
+                }
+            }
+            HStack(spacing: Tokens.Spacing.xs) {
+                ForEach(PetSkin.allCases) { skin in
+                    let allowed = skin != .gold || supporter
+                    tile(selected: settings.petSkin == skin, help: skin.title) {
+                        if allowed { settings.petSkin = skin } else { showPro() }
+                    } preview: {
+                        PetSpriteView(state: .idle, size: 18, look: preview(hat: .noHat, skin: skin), animated: false)
+                    }
+                }
+            }
+        }
+    }
+
+    private func preview(hat: PetHat, skin: PetSkin) -> PetLook {
+        PetLook(species: settings.petSpecies, color: Color(hex: settings.petColorHex), hat: hat, skin: skin)
+    }
+
+    private func tile<P: View>(selected: Bool, help: String, choose: @escaping () -> Void,
+                               @ViewBuilder preview: () -> P) -> some View {
+        Button { pro ? choose() : showPro() } label: {
+            preview()
+                .frame(width: 44, height: 40)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(selected && pro ? Tokens.Color.accentBlue.opacity(0.25) : Tokens.Color.cardFill))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(selected && pro ? Tokens.Color.accentBlue : .clear, lineWidth: 1.5))
+                .opacity(pro ? 1 : 0.6)
+        }
+        .buttonStyle(PressScaleStyle())
+        .help(help)
+        .accessibilityLabel(help)
     }
 }

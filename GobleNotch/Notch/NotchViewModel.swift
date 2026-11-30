@@ -114,7 +114,12 @@ final class NotchViewModel {
         petBrain.pat()
         env.play.played()
     }
-    var pages: [PageID] { env.settings.enabledPages }
+    /// Enabled pages. The Agents page only joins the swipe order with Pro, so the free
+    /// app never shows a locked page while you swipe.
+    var pages: [PageID] {
+        let all = env.settings.enabledPages
+        return env.pro.has(.agents) ? all : all.filter { $0 != .agents }
+    }
 
     /// Height of the body for the current presentation.
     var bodyHeight: CGFloat {
@@ -269,13 +274,14 @@ final class NotchViewModel {
     }
 
     /// Shortcut entry point: open straight onto a page, pinned, with keyboard focus.
-    func openPinned(on newPage: PageID) {
-        if presentation == .open && page == newPage && pinned { close(); return }   // same shortcut again toggles
+    /// `takeFocus: false` (agent asking for permission) opens it without stealing the keyboard.
+    func openPinned(on newPage: PageID, takeFocus: Bool = true) {
+        if takeFocus && presentation == .open && page == newPage && pinned { close(); return }   // same shortcut again toggles
         cancelClose()
         select(newPage)
         pinned = true
         open()
-        onKeyFocusChange?(true)
+        if takeFocus { onKeyFocusChange?(true) }
     }
 
     private func scheduleOpen() {
