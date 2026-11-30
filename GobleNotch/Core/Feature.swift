@@ -1,0 +1,151 @@
+import AppKit
+import SwiftUI
+
+/// The six pages of the open notch, in swipe order (design-glass-layout.md).
+enum PageID: String, CaseIterable, Identifiable, Codable {
+    case music, today, widgets, shelf, clipboard, mirror, apps, play
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .music: "Music"
+        case .today: "Today"
+        case .widgets: "Widgets"
+        case .shelf: "Shelf"
+        case .clipboard: "Clipboard"
+        case .mirror: "Mirror"
+        case .apps: "Apps"
+        case .play: "Play"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .music: "music.note"
+        case .today: "calendar"
+        case .widgets: "square.grid.2x2"
+        case .shelf: "tray.full"
+        case .clipboard: "doc.on.clipboard"
+        case .mirror: "person.crop.square"
+        case .apps: "app.badge"
+        case .play: "pawprint"
+        }
+    }
+
+    /// One line: what this page is for (help card, Settings → Pages).
+    var summary: String {
+        switch self {
+        case .music: "Control what's playing: Apple Music, Spotify, YouTube Music and more."
+        case .today: "Your day at a glance: calendar and reminders."
+        case .widgets: "Weather, system load, a scratch note and a colour picker."
+        case .shelf: "A temporary place to keep files while you work."
+        case .clipboard: "Everything you copied recently, images included."
+        case .mirror: "A quick camera and mic check before a call."
+        case .apps: "Your favourite apps and Shortcuts, one click away."
+        case .play: "Your desk pet and two mini games."
+        }
+    }
+
+    /// How to use it (help card).
+    var tips: [String] {
+        switch self {
+        case .music: [
+            "Drag the progress bar to jump in the song.",
+            "While music plays, the album art sits in the left ear and your pet wanders.",
+            "For YouTube Music or browsers: brew install media-control, then restart Goble Notch.",
+        ]
+        case .today: [
+            "Tap a day to see its events. Click an event to open it in Calendar.",
+            "A green Join button appears for Zoom, Meet and Teams meetings.",
+            "Press + and type “Lunch with Andi tomorrow 12”: it becomes an event.",
+            "Tick a reminder to complete it.",
+        ]
+        case .widgets: [
+            "Click the weather card to refresh it.",
+            "Pick grabs any colour on screen and copies its HEX code.",
+            "Choose and reorder cards in Settings → Widgets.",
+        ]
+        case .shelf: [
+            "Drag files onto the notch and drop them on Keep.",
+            "Drag them back out into any app when you need them.",
+            "Shake the cursor while dragging a file anywhere for quick actions.",
+            "Hold ⌥ while dropping on Compress for stronger compression.",
+            "Drop on Convert (or right-click a file here) to turn PNG→JPG, PDF→PNG, video→MP4/GIF and more.",
+        ]
+        case .clipboard: [
+            "Press your clipboard shortcut (⌥⌘V by default) anywhere to open this page.",
+            "←/→ or 1–9 to pick, ↩ to paste into the app you were in.",
+            "Copies from password managers are never saved.",
+        ]
+        case .mirror: [
+            "The camera turns off as soon as you leave this page.",
+            "The Mirror switch flips the image left ↔ right.",
+            "Pick another camera (e.g. your iPhone) from the menu.",
+        ]
+        case .apps: [
+            "Click + to pin an app. Right-click an app to remove it.",
+            "The chips underneath run your Apple Shortcuts.",
+        ]
+        case .play: [
+            "Click to throw the ball, or drag and release to throw harder.",
+            "🥕 feeds, ✋ pets. You can also click the pet.",
+            "🎨 changes the pet and its colour.",
+        ]
+        }
+    }
+
+    /// Body height for this page. The body only resizes when this differs between pages.
+    var height: CGFloat {
+        switch self {
+        case .mirror: Tokens.Size.openHeightTall
+        default: Tokens.Size.openHeight
+        }
+    }
+}
+
+/// Ear priority when the notch is closed:
+/// compression > music > focus timer > meeting < 15 min > shelf > idle.
+enum EarPriority: Int, Comparable {
+    case idle = 0, shelf, meeting, timer, music, compression
+    static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
+}
+
+/// What one ear shows. Value type, so the closed notch never holds a view tree per feature.
+enum EarGlyph: Equatable {
+    case none
+    case image(NSImage)           // album art, file thumbnail
+    case symbol(String)           // SF Symbol name
+    case dot(Color)               // meeting dot
+    case waveform(playing: Bool)
+    case progress(Double)         // 0...1 ring + percent
+    case text(String)             // "in 8 min", "3"
+}
+
+struct EarState: Equatable {
+    var priority: EarPriority
+    var left: EarGlyph
+    var right: EarGlyph
+}
+
+/// Lifecycle every feature module follows. Nothing heavy runs until a page is visible.
+///
+/// - `start()`            app launch. Register observers only; no polling, no timers.
+/// - `pageWillAppear()`   notch opened on this feature's page. Start camera, fetch, animate.
+/// - `pageDidDisappear()` page hidden or notch closed. Stop everything started above.
+@MainActor
+protocol NotchFeature: AnyObject {
+    var page: PageID? { get }
+    /// Non-nil while the feature wants to own the closed-notch ears.
+    var ear: EarState? { get }
+    func start()
+    func pageWillAppear()
+    func pageDidDisappear()
+}
+
+extension NotchFeature {
+    var ear: EarState? { nil }
+    func start() {}
+    func pageWillAppear() {}
+    func pageDidDisappear() {}
+}

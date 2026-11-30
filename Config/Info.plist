@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Goble Notch</string>
+	<key>CFBundleDisplayName</key>
+	<string>Goble Notch</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
+	<!-- GitHub "owner/repo" for update checks (Core/UpdateChecker.swift). Empty = off. -->
+	<key>GobleRepository</key>
+	<string>famaulana/Goble-Notch</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 Farhan Agung Maulana</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<!-- Finder right-click actions (Services). Handled by App/FinderServices.swift. -->
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Compress with Goble Notch</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>compress</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.image</string>
+				<string>public.movie</string>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Convert with Goble Notch…</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>convert</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.image</string>
+				<string>public.movie</string>
+				<string>com.adobe.pdf</string>
+				<string>public.audio</string>
+				<string>public.text</string>
+				<string>org.openxmlformats.wordprocessingml.document</string>
+				<string>com.microsoft.word.doc</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Convert to JPG with Goble Notch</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>jpg</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.image</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Convert to PNG with Goble Notch</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>png</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.image</string>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Make PDF with Goble Notch</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>pdf</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.image</string>
+				<string>public.text</string>
+				<string>org.openxmlformats.wordprocessingml.document</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Convert to MP4 with Goble Notch</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>mp4</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.movie</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Remove Background with Goble Notch</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>cutout</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.image</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Copy Text with Goble Notch</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>ocr</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.image</string>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Merge PDFs with Goble Notch</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>merge</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Add to Goble Notch Shelf</string></dict>
+			<key>NSMessage</key>
+			<string>run</string>
+			<key>NSPortName</key>
+			<string>GobleNotch</string>
+			<key>NSUserData</key>
+			<string>shelf</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Agent app: no Dock icon, no main menu. -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Goble Notch shows a live mirror so you can check how you look before a call. Video never leaves your Mac.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Goble Notch shows a live mic level next to the mirror. Audio is never recorded.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Goble Notch shows your upcoming events in the notch.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Goble Notch shows your upcoming events in the notch.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Goble Notch shows today's reminders in the notch and lets you tick them off.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Goble Notch shows today's reminders in the notch and lets you tick them off.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Goble Notch uses your approximate location only to show local weather.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Goble Notch uses your approximate location only to show local weather.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Goble Notch controls playback in Music and Spotify.</string>
+</dict>
+</plist>

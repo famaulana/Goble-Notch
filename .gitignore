@@ -1,0 +1,8 @@
+build/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+.DS_Store
+dist/
+*.dmg
+__pycache__/

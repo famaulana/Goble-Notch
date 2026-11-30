@@ -1,0 +1,140 @@
+import SwiftUI
+
+/// Brain for the pet that lives on the menu bar left of the closed notch.
+///   • cursor over its strip → wakes, walks to the cursor, looks at it
+///   • click it → happy hop + hearts (counts as petting)
+///   • something live (music, timer…) → wanders
+///   • otherwise → walks back next to the notch and naps; the animation then STOPS (0 % CPU)
+@Observable
+@MainActor
+final class MenuBarPetBrain {
+    /// Drives the TimelineView's pause: false = still frame.
+    private(set) var active = false
+    /// Cursor x inside the strip (local points), nil when the cursor isn't there.
+    var cursorX: CGFloat? { didSet { if cursorX != nil { wake() } } }
+
+    // Simulation (not observed: changes every frame)
+    @ObservationIgnored private(set) var x: CGFloat = .nan
+    @ObservationIgnored private(set) var facingLeft = false
+    @ObservationIgnored private var moving = false
+    @ObservationIgnored private var last: Date?
+    @ObservationIgnored private var pettedAt = Date.distantPast
+    @ObservationIgnored private var hearts: [(p: CGPoint, life: Double)] = []
+    @ObservationIgnored private var wanderTarget: CGFloat?
+    @ObservationIgnored private var nextWander = Date.distantPast
+
+    let size = Tokens.Pet.menuBarSize
+    var pixel: CGFloat { size / CGFloat(PixelPet.height) }
+    var spriteW: CGFloat { pixel * CGFloat(PixelPet.width) }
+
+    func wake() { if !active { active = true; last = nil } }
+
+    func pat() {
+        pettedAt = .now
+        for i in 0..<3 {
+            hearts.append((CGPoint(x: x + spriteW / 2 + CGFloat(i - 1) * 6, y: 4), 1.0 + Double(i) * 0.2))
+        }
+        wake()
+    }
+
+    /// Is a point (strip-local x) on the sprite itself? Used to accept clicks only there.
+    func hitsSprite(localX: CGFloat) -> Bool {
+        !x.isNaN && localX >= x - 2 && localX <= x + spriteW + 2
+    }
+
+    func step(_ date: Date, width: CGFloat, live: Bool) {
+        let rest = max(0, width - spriteW)
+        if x.isNaN { x = rest }
+        let dt = CGFloat(min(date.timeIntervalSince(last ?? date), 1 / 10))
+        last = date
+
+        let target: CGFloat
+        var speed: CGFloat = 40
+        if let c = cursorX {
+            target = max(0, min(rest, c - spriteW / 2))
+            speed = 70
+        } else if live {
+            if wanderTarget == nil || date >= nextWander {
+                wanderTarget = CGFloat.random(in: 0...rest)
+                nextWander = date.addingTimeInterval(Double.random(in: 2...5))
+            }
+            target = wanderTarget ?? rest
+        } else {
+            target = rest
+        }
+
+        let dx = target - x
+        moving = abs(dx) > 0.5
+        if moving {
+            facingLeft = dx < 0
+            x += max(-speed * dt, min(speed * dt, dx))
+        } else if let c = cursorX {
+            facingLeft = c < x + spriteW / 2       // look at the cursor
+        } else {
+            facingLeft = false                      // face the notch while resting
+        }
+
+        hearts = hearts.compactMap { h in
+            let life = h.life - Double(dt)
+            return life > 0 ? (CGPoint(x: h.p.x, y: h.p.y - 10 * dt), life) : nil
+        }
+
+        // Settle: idle, at rest, nothing to animate → stop the clock.
+        let recentlyPetted = date.timeIntervalSince(pettedAt) < 1.2
+        if !live && cursorX == nil && !moving && hearts.isEmpty && !recentlyPetted {
+            active = false
+        }
+    }
+
+    func draw(_ gc: inout GraphicsContext, size sz: CGSize, look: PetLook, date: Date) {
+        if x.isNaN { x = max(0, sz.width - spriteW) }   // first frame: rest next to the notch
+        let t = date.timeIntervalSinceReferenceDate
+        let petted = date.timeIntervalSince(pettedAt) < 1.2
+        let napping = !active
+        let hop: CGFloat = petted ? CGFloat(abs(sin(t * 10))) * 3 : 0
+        let frame: PixelPet.Frame = moving ? (Int(t * 8) % 2 == 0 ? .walkA : .walkB) : .sit
+        let blink = !napping && fmod(t, 4.2) < 0.15
+        let origin = CGPoint(x: (x.isNaN ? 0 : x).rounded(), y: sz.height - size - hop)
+        PixelPet.draw(&gc, species: look.species, color: look.color, frame: frame,
+                      eyesClosed: napping || petted || blink, origin: origin, pixel: pixel, facingLeft: facingLeft)
+
+        if napping {
+            let z = Text("z").font(.system(size: 8, weight: .heavy, design: .monospaced))
+                .foregroundColor(.white.opacity(0.6))
+            gc.draw(z, at: CGPoint(x: min(origin.x + spriteW + 1, sz.width - 3), y: origin.y + 2))
+        }
+        for h in hearts {
+            var c = gc
+            c.opacity = min(1, h.life)
+            let p: CGFloat = 1
+            let rows = [".RR.RR.", "RRRRRRR", ".RRRRR.", "..RRR..", "...R..."]
+            var path = Path()
+            for (yy, row) in rows.enumerated() {
+                for (xx, ch) in row.enumerated() where ch == "R" {
+                    path.addRect(CGRect(x: h.p.x - 3.5 + CGFloat(xx) * p, y: h.p.y + CGFloat(yy) * p, width: p, height: p))
+                }
+            }
+            c.fill(path, with: .color(Color(hex: "FF5C8A")))
+        }
+    }
+}
+
+/// The view: a TimelineView that runs only while the brain is active.
+struct MenuBarPetView: View {
+    let brain: MenuBarPetBrain
+    let look: PetLook
+    let live: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let running = (brain.active || live) && !reduceMotion && !EnergyMonitor.shared.saving
+        TimelineView(.animation(minimumInterval: 1 / 15, paused: !running)) { ctx in
+            Canvas { gc, size in
+                if running { brain.step(ctx.date, width: size.width, live: live) }
+                brain.draw(&gc, size: size, look: look, date: ctx.date)
+            }
+        }
+        .onChange(of: live) { _, isLive in if isLive { brain.wake() } }
+        .accessibilityLabel("\(look.species.title), click to pet")
+    }
+}
