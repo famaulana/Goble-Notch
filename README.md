@@ -25,6 +25,7 @@
 
 <p align="center">
   <a href="https://github.com/famaulana/Goble-Notch/releases/latest"><b>⬇︎ Download</b></a> ·
+  <a href="https://famaulana.github.io/Goble-Notch/">Website</a> ·
   <a href="#how-to-use-it">How to use it</a> ·
   <a href="#support-the-project">Support ☕</a><br>
   <sub>Free &amp; open source · ~0 % CPU when idle · zero dependencies</sub>

@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goble Notch · Click it. Shake it. Done.</title>
+<meta name="description" content="Goble turns your MacBook notch into a home for a little pixel pet, and a toolbox that compresses, converts, shelves and plays. Free, unlimited, offline and open source.">
+<meta property="og:title" content="Goble Notch · Click it. Shake it. Done.">
+<meta property="og:description" content="The all-in-one notch app for Mac. Free, unlimited, offline and open source.">
+<meta property="og:url" content="https://famaulana.github.io/Goble-Notch/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://raw.githubusercontent.com/famaulana/Goble-Notch/main/docs/assets/social-preview.png">
+<meta name="theme-color" content="#07080d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312131c'/%3E%3Cg fill='%23ffc848'%3E%3Crect x='10' y='6' width='12' height='2'/%3E%3Crect x='6' y='8' width='20' height='2'/%3E%3Crect x='4' y='10' width='24' height='14'/%3E%3Crect x='6' y='24' width='20' height='2'/%3E%3C/g%3E%3Cg fill='%2318121e'%3E%3Crect x='9' y='13' width='2' height='4'/%3E%3Crect x='21' y='13' width='2' height='4'/%3E%3Crect x='12' y='19' width='8' height='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE   Apple-style product page: calm, confident, playful only where the pet appears.
+IDEA    The page behaves like a MacBook screen; the notch is the stage and opens as you scroll.
+PICTURE A large laptop screen with a living notch, then a working demo for every feature.
+COLOUR  Smoked-glass night (#07080d) with honey (#ffc848) for the pet and calls to action, blue and green as small signals.
+TYPE    SF Pro on Apple devices, Inter elsewhere; big tight headlines, quiet grey body.
+*/
+:root{color-scheme:dark;--bg:#07080d;--bg2:#0d0e16;--card:#12131c;--card2:#181a26;--line:rgba(255,255,255,.08);--ink:#f5f5f7;--mute:#8e8e93;--mute2:#b4b4bb;--honey:#ffc848;--honey2:#e8a028;--blue:#5aa0ff;--green:#50dc96;--pink:#ff78b4;--hole:#18121e;--r:28px;--spring:cubic-bezier(.32,1.28,.5,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;letter-spacing:-.025em;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}
+p{margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;transition:transform .2s var(--spring),background .2s}
+.btn:hover{transform:scale(1.03)}.btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.btn.primary{background:var(--honey);color:#1a1206}
+.btn.ghost{background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.btn small{display:block;font-weight:500;font-size:11px;opacity:.7;line-height:1}
+.btn span{line-height:1.15;text-align:left}
+.pet{display:block;shape-rendering:crispEdges;image-rendering:pixelated}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto;z-index:50;background:rgba(7,8,13,.72);backdrop-filter:saturate(170%) blur(18px);-webkit-backdrop-filter:saturate(170%) blur(18px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;font-size:17px}
+.logo i{width:30px;height:30px;border-radius:8px;background:linear-gradient(#1e2034,#0b0c14);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+nav .links{display:flex;gap:22px;margin-left:auto;font-size:14px}
+nav .links a{text-decoration:none;color:var(--mute2)}nav .links a:hover{color:var(--ink)}
+nav .btn{min-height:34px;padding:0 16px;font-size:14px}
+@media(max-width:760px){nav .links{display:none}nav .btn{margin-left:auto}}
+
+/* hero */
+.hero{padding:150px 0 40px;text-align:center;background:radial-gradient(60% 50% at 50% 0%,rgba(255,200,72,.13),transparent 70%)}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:999px;background:rgba(255,200,72,.1);color:var(--honey);font-size:14px;font-weight:500;margin-bottom:22px}
+.hero h1{font-size:clamp(46px,9vw,104px);font-weight:800}
+.hero h1 em{font-style:normal;color:var(--honey)}
+.hero .sub{max-width:620px;margin:22px auto 0;font-size:clamp(17px,2vw,21px);color:var(--mute2)}
+.ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.meta{margin-top:18px;font-size:14px;color:var(--mute)}
+
+/* story: pinned laptop screen */
+.story{height:880vh;position:relative}
+.sticky{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding-top:40px}
+.device{position:relative;width:min(1120px,92vw);aspect-ratio:16/10;max-height:72vh;border-radius:clamp(14px,2vw,26px);container-type:inline-size;transform-origin:50% 0;will-change:transform;box-shadow:0 0 0 clamp(6px,1vw,12px) #0c0d12,0 0 0 calc(clamp(6px,1vw,12px) + 1px) #2a2c38,0 40px 120px rgba(0,0,0,.6)}
+@supports not (aspect-ratio:1){.device{height:58vw}}
+@media(max-width:600px){.device{width:165vw;max-height:none;flex:none}.layer{font-size:clamp(10px,1.2cqw,15px)}.ear,.menubar,.bub,.doc::after{font-size:10px}.steps{display:none!important}.sticky{padding-top:20px}}
+.wall{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:radial-gradient(70% 90% at 85% 110%,#ffc848 0,#e8862a 18%,transparent 52%),radial-gradient(80% 80% at 0% 100%,#5a3fd1 0,transparent 60%),radial-gradient(90% 80% at 60% 20%,#2b2f6b 0,transparent 70%),linear-gradient(160deg,#1a1c38,#0c0d1a)}
+.wall::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 30%)}
+.menubar{position:absolute;inset:0 0 auto;height:3.4cqw;display:flex;align-items:center;justify-content:space-between;padding:0 2cqw;font-size:clamp(7px,1.1cqw,13px);color:rgba(255,255,255,.85);z-index:1}
+.menubar b{font-weight:600}
+.menubar .r{display:flex;gap:1.4cqw}
+.notch{position:absolute;top:0;left:50%;z-index:3;width:var(--nw,15cqw);height:var(--nh,3.4cqw);transform:translateX(-50%);background:#000;border-radius:0 0 var(--nr,1.4cqw) var(--nr,1.4cqw);transition:width .7s var(--spring),height .7s var(--spring),border-radius .7s var(--spring);overflow:hidden;box-shadow:0 1.2cqw 3cqw rgba(0,0,0,.35)}
+.notch::before{content:"";position:absolute;inset:0;background:linear-gradient(#000 0 3.6cqw,rgba(10,10,18,.92));pointer-events:none}
+.layer{position:absolute;inset:0;padding:4.2cqw 2.4cqw 2cqw;opacity:0;transition:opacity .25s;font-size:clamp(8px,1.2cqw,15px);pointer-events:none}
+.notch[data-s] .layer.on{opacity:1;transition:opacity .45s .25s}
+.layer h4{margin:0 0 1.2cqw;font-size:1.05em;font-weight:600;display:flex;justify-content:space-between;color:var(--ink)}
+.layer h4 span{color:var(--mute);font-weight:500}
+.ear{position:absolute;top:0;height:3.4cqw;display:flex;align-items:center;gap:.6cqw;font-size:clamp(7px,1cqw,12px);color:var(--mute2);opacity:0;transition:opacity .3s}
+.ear.l{left:1.3cqw}.ear.r{right:1.3cqw}
+.notch[data-s=rest] .ear,.notch[data-s=zoom] .ear{opacity:1;transition-delay:.3s}
+.zz{color:var(--honey);font-weight:700;animation:zz 2.4s infinite}
+@keyframes zz{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+.caption{position:absolute;bottom:max(4vh,22px);left:0;right:0;text-align:center;padding:0 6vw;font-size:clamp(16px,2.2vw,24px);color:var(--mute);transition:opacity .35s}
+.caption b{color:var(--ink);font-weight:600}
+.steps{position:absolute;right:max(3vw,12px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+.steps i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2);transition:background .3s,transform .3s}
+.steps i.on{background:var(--honey);transform:scale(1.4)}
+/* layer contents */
+.files{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2cqw}
+.file{background:rgba(255,255,255,.06);border-radius:1cqw;padding:1cqw;text-align:center;font-size:.85em;color:var(--mute2)}
+.file .th{height:6.6cqw;border-radius:.6cqw;margin-bottom:.8cqw}
+.file span{display:block}.file .gain{color:var(--green);font-weight:600}
+.music{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2cqw;align-items:center}
+.cover{width:13cqw;aspect-ratio:1;border-radius:1.2cqw;background:radial-gradient(circle at 30% 30%,#ffc848,#e8622a 55%,#5a3fd1)}
+.bar{height:.5cqw;border-radius:9px;background:rgba(255,255,255,.15);margin:1.4cqw 0 .6cqw;overflow:hidden}.bar i{display:block;height:100%;width:62%;background:var(--ink);border-radius:9px}
+.ctrl{display:flex;gap:2.6cqw;font-size:1.4em;margin-top:1cqw}
+.wave{display:inline-flex;gap:2px;align-items:center;height:1.6cqw}.wave i{width:2px;background:var(--honey);border-radius:2px;animation:wv 1s infinite ease-in-out}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}
+@keyframes wv{0%,100%{height:30%}50%{height:100%}}
+.week{display:flex;gap:1cqw;margin-bottom:1.4cqw}.week span{flex:1;text-align:center;padding:.6cqw 0;border-radius:.8cqw;font-size:.85em;color:var(--mute)}
+.week span.on{background:var(--blue);color:#fff;font-weight:600}
+.ev{display:flex;align-items:center;gap:1.2cqw;padding:.9cqw 1.2cqw;border-radius:1cqw;background:rgba(255,255,255,.05);margin-bottom:.8cqw}
+.ev i{width:.4cqw;align-self:stretch;border-radius:2px;background:var(--blue)}
+.ev em{margin-left:auto;font-style:normal;background:var(--green);color:#03170c;font-weight:700;padding:.3cqw 1cqw;border-radius:9px;font-size:.85em}
+.clips{display:flex;gap:1.2cqw}.clip{flex:1;border-radius:1cqw;padding:1cqw;background:rgba(255,255,255,.06);font-size:.85em;color:var(--mute2);min-height:9cqw;position:relative}
+.clip.sel{box-shadow:0 0 0 2px var(--blue)}.clip b{position:absolute;right:.8cqw;bottom:.6cqw;color:var(--mute);font-weight:500}
+.result{display:flex;align-items:center;gap:2cqw}
+.result .th{width:9cqw;aspect-ratio:1;border-radius:1cqw;background:linear-gradient(135deg,#5a3fd1,#ffc848)}
+.big{font-size:2.6em;font-weight:700;color:var(--green);letter-spacing:-.02em;line-height:1}
+.playf{position:relative;height:100%}
+.playf .pet{position:absolute;bottom:1cqw;width:8cqw;animation:run 3.2s infinite ease-in-out}
+.ball{position:absolute;bottom:1.2cqw;width:2.2cqw;height:2.2cqw;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ff78b4);animation:ball 3.2s infinite ease-in-out}
+@keyframes run{0%,100%{left:4%}50%{left:66%}}
+@keyframes ball{0%,100%{left:30%;bottom:1.2cqw}25%{bottom:9cqw}50%{left:88%;bottom:1.2cqw}75%{bottom:6cqw}}
+/* shake overlay on the wall */
+.shake{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);opacity:0;transition:opacity .4s;z-index:2;pointer-events:none}
+.device[data-s=shake] .shake{opacity:1}
+.doc{width:7cqw;height:9cqw;border-radius:.8cqw;background:#f3f5ff;position:relative;animation:jig .6s infinite;box-shadow:0 1cqw 3cqw rgba(0,0,0,.4)}
+.doc::after{content:"PNG";position:absolute;bottom:1cqw;left:0;right:0;text-align:center;font-size:clamp(7px,1cqw,12px);font-weight:700;color:var(--blue)}
+@keyframes jig{0%,100%{transform:translateX(-1.2cqw) rotate(-6deg)}50%{transform:translateX(1.2cqw) rotate(6deg)}}
+.bub{position:absolute;width:8.4cqw;height:8.4cqw;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:clamp(8px,1cqw,12px);font-weight:600;color:#fff;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.04) 55%,rgba(255,255,255,.18));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset .4cqw .4cqw .8cqw rgba(255,255,255,.3);backdrop-filter:blur(2px);transform:scale(0);transition:transform .55s var(--spring)}
+.device[data-s=shake] .bub{transform:scale(1)}
+.device[data-s=shake] .bub.hot{transform:scale(1.12);background:radial-gradient(circle at 50% 80%,rgba(255,120,180,.45),rgba(90,160,255,.25))}
+.bub:nth-of-type(2){transition-delay:.05s}.bub:nth-of-type(3){transition-delay:.1s}.bub:nth-of-type(4){transition-delay:.15s}.bub:nth-of-type(5){transition-delay:.2s}
+
+/* generic sections */
+section.band{padding:clamp(80px,12vw,150px) 0}
+.kicker{color:var(--honey);font-weight:600;font-size:17px;margin-bottom:14px}
+.h2{font-size:clamp(36px,6vw,68px);font-weight:800}
+.lead{font-size:clamp(18px,2vw,22px);color:var(--mute2);max-width:660px;margin-top:18px}
+.center{text-align:center}.center .lead{margin-inline:auto}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s,transform .8s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* free section */
+.free{background:linear-gradient(180deg,var(--bg),#0d0b07 40%,var(--bg))}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:56px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px}
+.stat b{display:block;white-space:nowrap;font-size:clamp(40px,4.6vw,60px);font-weight:800;letter-spacing:-.03em;color:var(--honey);line-height:1}
+.stat span{display:block;margin-top:10px;color:var(--mute2)}
+.compare{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:18px 22px;text-align:left;border-top:1px solid var(--line)}
+thead th{border-top:0;font-size:14px;color:var(--mute);font-weight:500}
+thead th.us{color:var(--honey)}
+td.us{color:var(--ink);font-weight:600}td{color:var(--mute2)}
+td .y{color:var(--green)}td .n{color:#ff6b6b}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+@media(max-width:700px){.stats{grid-template-columns:1fr}.stack thead{display:none}.stack tr{display:grid;padding:14px 18px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 0 3px 9.5em}.stack td::before{content:attr(data-l);float:left;width:9em;margin-left:-9.5em;color:var(--mute);font-weight:400}.stack td:first-child{padding-left:0;font-weight:600;color:var(--ink)}.stack td:first-child::before{display:none}}
+
+/* deep feature rows */
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,80px);align-items:center;padding:clamp(60px,9vw,110px) 0}
+.feat.flip .txt{order:2}
+.feat h3{font-size:clamp(32px,4.4vw,52px);font-weight:800}
+.feat p{margin-top:16px;font-size:18px;color:var(--mute2)}
+.feat ul{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:10px;color:var(--mute2)}
+.feat li{padding-left:28px;position:relative}
+.feat li::before{content:"";position:absolute;left:4px;top:.55em;width:10px;height:10px;border-radius:3px;background:var(--honey)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,3vw,30px);position:relative;overflow:hidden}
+@media(max-width:860px){.feat{grid-template-columns:1fr}.feat.flip .txt{order:0}}
+/* compress before/after */
+.ba{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;user-select:none;touch-action:pan-y}
+.ba .img{position:absolute;inset:0;background:radial-gradient(30% 22% at 72% 30%,#fff3c4,#ffc848 40%,transparent 70%),linear-gradient(180deg,#2b2f6b 0,#7a4fd1 38%,#ff8a3c 62%,#3a2a4a 63%,#191a2c 100%)}
+.ba .img::before{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(170deg,transparent 30%,#0e0f1c 31%),linear-gradient(195deg,transparent 45%,#151628 46%)}
+.ba .img .petp{position:absolute;left:18%;bottom:10%;width:22%}
+.ba .after{clip-path:inset(0 0 0 var(--x,50%))}
+.ba .line{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:#fff;transform:translateX(-1px)}
+.ba .knob{position:absolute;top:50%;left:var(--x,50%);width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.tag{position:absolute;top:14px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);font-size:14px;font-weight:600}
+.tag.l{left:14px}.tag.r{right:14px;color:var(--green)}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.ssim{display:flex;justify-content:space-between;margin-top:16px;font-size:15px;color:var(--mute2)}
+.ssim b{color:var(--green)}
+/* convert picker */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;transition:background .2s,border-color .2s}
+.chip[aria-pressed=true]{background:rgba(255,200,72,.14);border-color:var(--honey);color:var(--honey)}
+.arrow{margin:22px 0 14px;color:var(--mute);font-size:14px;display:flex;align-items:center;gap:10px}
+.arrow::after{content:"";flex:1;height:1px;background:var(--line)}
+.outs{display:flex;flex-wrap:wrap;gap:10px;min-height:96px;align-content:flex-start}
+.out{padding:12px 18px;border-radius:14px;background:var(--card2);font-weight:600;font-size:15px;animation:in .45s var(--spring) both}
+.out small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+@keyframes in{from{opacity:0;transform:scale(.8)}}
+/* shake playground */
+.play{height:380px;border-radius:18px;background:radial-gradient(80% 70% at 70% 100%,rgba(255,200,72,.25),transparent 60%),linear-gradient(160deg,#1a1c38,#0c0d1a);position:relative;overflow:hidden;touch-action:none}
+.pfile{position:absolute;left:12%;top:34%;width:78px;cursor:grab;text-align:center;font-size:13px;color:var(--mute2);user-select:none;-webkit-user-select:none}
+.pfile .doc{width:64px;height:80px;margin:0 auto 8px;animation:none}
+.pfile.drag{cursor:grabbing;z-index:3}
+.pfile.drag .doc{transform:rotate(-6deg) scale(1.05)}
+.pb{position:absolute;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;color:#fff;background:radial-gradient(circle,rgba(255,255,255,.03) 55%,rgba(255,255,255,.2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 4px 4px 10px rgba(255,255,255,.25);transform:scale(0);transition:transform .45s var(--spring),background .2s;z-index:2;pointer-events:none}
+.pb.show{transform:scale(1)}.pb.hot{transform:scale(1.14);background:radial-gradient(circle at 50% 80%,rgba(255,120,180,.5),rgba(90,160,255,.3))}
+.hint{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:14px;color:var(--mute2);padding:0 12px}
+.toast{position:absolute;left:50%;top:18px;transform:translate(-50%,-140%);background:#000;border-radius:0 0 18px 18px;padding:14px 22px;font-size:14px;transition:transform .5s var(--spring);white-space:nowrap}
+.toast.show{transform:translate(-50%,-18px)}.toast b{color:var(--green)}
+.trail{position:absolute;width:64px;height:80px;border-radius:8px;background:rgba(243,245,255,.18);pointer-events:none;transition:opacity .4s}
+
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:56px}
+.card{grid-column:span 2;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 26px 0;display:flex;flex-direction:column;overflow:hidden}
+.card.w3{grid-column:span 3}
+.card h3{font-size:24px;font-weight:700}
+.card p{margin-top:8px;color:var(--mute2);font-size:16px}
+.mini{margin:24px -26px 0;flex:1;min-height:200px;position:relative;container-type:inline-size;background:radial-gradient(70% 90% at 85% 120%,rgba(255,200,72,.55),transparent 55%),radial-gradient(80% 80% at 0% 110%,rgba(90,63,209,.7),transparent 60%),linear-gradient(160deg,#1a1c38,#0c0d1a)}
+.mini .notch{--nw:70cqw;--nh:auto;height:auto;min-height:12cqw;padding:7cqw 5cqw 5cqw;font-size:clamp(11px,4cqw,14px);border-radius:0 0 22px 22px}
+.mini .notch::before{background:#000}
+.mini .notch>*{position:relative}
+.mrow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.pill{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:12px;color:var(--mute2);white-space:nowrap}
+.ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:13px}
+@media(max-width:900px){.card,.card.w3{grid-column:span 3}}
+@media(max-width:620px){.bento{grid-template-columns:1fr}.card,.card.w3{grid-column:auto}}
+/* light, privacy */
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:48px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:48px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px}
+.tile b{display:block;font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.tile h3{font-size:21px;font-weight:700}
+.tile p,.tile span{display:block;margin-top:10px;color:var(--mute2);font-size:16px}
+.tile svg{margin-bottom:16px}
+@media(max-width:900px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:1fr}}
+/* download */
+.get{background:radial-gradient(60% 60% at 50% 100%,rgba(255,200,72,.16),transparent 70%)}
+.getbox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:48px;text-align:left}
+.getbox .tile .btn{margin-top:22px}
+.getbox ol{margin:14px 0 0;padding-left:20px;color:var(--mute2)}
+@media(max-width:760px){.getbox{grid-template-columns:1fr}}
+.support{display:flex;gap:28px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:32px;margin-top:18px}
+.support h3{font-size:26px}
+footer{border-top:1px solid var(--line);padding:36px 0 50px;font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap}
+footer a{color:var(--mute2);text-decoration:none;margin-right:18px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.bub{transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="logo" href="#top"><i data-pet="20"></i>Goble</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#free">Free forever</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/famaulana/Goble-Notch">GitHub</a>
+    </div>
+    <a class="btn primary" href="#download">Download</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="eyebrow">Version 1.0 · Free &amp; open source</div>
+    <h1>Click it. Shake it.<br><em>Done.</em></h1>
+    <p class="sub">Goble turns your MacBook notch into a home for a little pixel pet, and a toolbox that compresses, converts, keeps and plays. No limits, no uploads, no price tag.</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://github.com/famaulana/Goble-Notch/releases/latest">
+        <svg width="18" height="20" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M14.1 10.6c0-2.7 2.2-4 2.3-4.1-1.3-1.9-3.3-2.1-4-2.1-1.7-.2-3.3 1-4.2 1-.9 0-2.2-1-3.6-.9-1.9 0-3.6 1.1-4.5 2.7-1.9 3.4-.5 8.3 1.4 11 .9 1.3 2 2.8 3.4 2.8 1.4-.1 1.9-.9 3.5-.9s2.1.9 3.5.9c1.5 0 2.4-1.3 3.3-2.7 1-1.5 1.5-3 1.5-3.1 0 0-2.6-1-2.6-4.6zM11.4 2.6c.8-.9 1.3-2.2 1.1-3.4-1.1 0-2.4.7-3.2 1.6-.7.8-1.3 2.1-1.2 3.3 1.3.1 2.5-.6 3.3-1.5z" transform="translate(0 .8)"/></svg>
+        <span><small>Download for</small>macOS</span>
+      </a>
+      <a class="btn ghost" href="https://github.com/famaulana/Goble-Notch">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.6 7.6 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 0z"/></svg>
+        <span><small>Source on</small>GitHub</span>
+      </a>
+    </div>
+    <p class="meta">macOS 14 Sonoma or later · Apple Silicon · Works with or without a notch</p>
+  </div>
+</header>
+
+<!-- Pinned scroll story -->
+<section class="story" id="story" aria-label="Goble in your notch">
+  <div class="sticky">
+    <div class="device" id="device" data-s="zoom">
+      <div class="wall"></div>
+      <div class="menubar" aria-hidden="true"><span><b>Finder</b>&nbsp;&nbsp;File&nbsp;&nbsp;Edit&nbsp;&nbsp;View</span><span class="r"><span>Tue 1 Dec</span><b id="clock">09:41</b></span></div>
+      <div class="notch" id="notch" data-s="zoom">
+        <div class="ear l"><i data-pet="0" data-mode="sleep" style="width:2.6cqw"></i></div>
+        <div class="ear r"><span class="zz">z</span><span class="zz" style="animation-delay:.4s">z</span></div>
+
+        <div class="layer" data-for="shelf">
+          <h4>Shelf <span>4 files · 3 shrunk</span></h4>
+          <div class="files">
+            <div class="file"><div class="th" style="background:linear-gradient(135deg,#5a3fd1,#ffc848)"></div>Hero.png<span class="gain">4.2 MB → 812 KB</span></div>
+            <div class="file"><div class="th" style="background:linear-gradient(135deg,#ff78b4,#5aa0ff)"></div>IMG_2041.heic<span class="gain">→ JPG</span></div>
+            <div class="file"><div class="th" style="background:linear-gradient(135deg,#50dc96,#2b2f6b)"></div>Demo.mov<span class="gain">88 MB → 19 MB</span></div>
+            <div class="file"><div class="th" style="background:#f3f5ff"></div>Brief.pdf<span>Kept</span></div>
+          </div>
+        </div>
+        <div class="layer" data-for="compress">
+          <h4>Compressed <span>Balanced</span></h4>
+          <div class="result"><div class="th"></div><div><div class="big">−81%</div><div style="margin-top:.8cqw">Hero.png · 4.2 MB → <b style="color:var(--ink)">812 KB</b></div><div class="mute" style="margin-top:.4cqw">Looks the same · original kept</div></div></div>
+        </div>
+        <div class="layer" data-for="music">
+          <h4>Music <span class="wave"><i></i><i></i><i></i><i></i></span></h4>
+          <div class="music"><div class="cover"></div><div><b style="font-size:1.15em">Paper Sky</b><div class="mute">Lumen Coast · Summer Lines</div><div class="bar"><i></i></div><div class="mute" style="display:flex;justify-content:space-between;font-size:.8em"><span>2:59</span><span>−1:17</span></div><div class="ctrl" aria-hidden="true"><span>⏮</span><span>⏸</span><span>⏭</span></div></div></div>
+        </div>
+        <div class="layer" data-for="today">
+          <h4>Today <span>Tue 1 Dec</span></h4>
+          <div class="week"><span>Sun<br>29</span><span>Mon<br>30</span><span class="on">Tue<br>1</span><span>Wed<br>2</span><span>Thu<br>3</span><span>Fri<br>4</span><span>Sat<br>5</span></div>
+          <div class="ev"><i></i><div><b>Design review</b><div class="mute" style="font-size:.85em">10:00 · in 8m</div></div><em>Join</em></div>
+          <div class="ev"><i style="background:var(--honey)"></i><div><b>Lunch with Andi</b><div class="mute" style="font-size:.85em">12:00</div></div></div>
+        </div>
+        <div class="layer" data-for="clip">
+          <h4>Clipboard <span>⌥⌘V · ← → · ↩</span></h4>
+          <div class="clips">
+            <div class="clip">https://goble.app<b>1</b></div>
+            <div class="clip sel"><div style="height:5cqw;border-radius:.6cqw;background:linear-gradient(135deg,#5a3fd1,#ffc848);margin-bottom:.6cqw"></div>Screenshot<b>2</b></div>
+            <div class="clip">Meet at Braga St, 9 AM<b>3</b></div>
+            <div class="clip">#FFC848<b>4</b></div>
+          </div>
+        </div>
+        <div class="layer" data-for="play">
+          <h4>Play <span>Blob · Honey</span></h4>
+          <div class="playf" style="height:10cqw"><i data-pet="0" data-mode="run"></i><span class="ball"></span></div>
+        </div>
+      </div>
+
+      <div class="shake" aria-hidden="true">
+        <div class="doc"></div>
+        <span class="bub" style="left:-13.5cqw;top:-2cqw">Compress</span>
+        <span class="bub" style="left:-9.1cqw;top:-9.7cqw">To JPG</span>
+        <span class="bub hot" style="left:-.7cqw;top:-12.7cqw">To PNG</span>
+        <span class="bub" style="left:7.7cqw;top:-9.7cqw">Cut out</span>
+        <span class="bub" style="left:12.1cqw;top:-2cqw">Text</span>
+      </div>
+    </div>
+    <p class="caption" id="caption" aria-live="polite"></p>
+    <div class="steps" id="steps" aria-hidden="true"></div>
+  </div>
+</section>
+
+<!-- Free forever -->
+<section class="band free" id="free">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker">Free, without the fine print</div>
+      <h2 class="h2">Compress and convert<br>as much as you like.</h2>
+      <p class="lead">Most file tools give you a few free tries, then ask for money, an account or your files on their server. Goble does the work on your Mac, so there is nothing to meter.</p>
+    </div>
+    <div class="stats reveal">
+      <div class="stat"><b>No limit</b><span>Files per day, file size, batch size. Drop a 4 GB video if you like.</span></div>
+      <div class="stat"><b>0 uploads</b><span>Every compression and conversion runs on your Mac, even offline.</span></div>
+      <div class="stat"><b>$0</b><span>No trial, no watermark, no account. Open source under GPL-3.0.</span></div>
+    </div>
+    <div class="compare reveal">
+      <table class="stack">
+        <thead><tr><th></th><th class="us">Goble</th><th>Typical online converter</th><th>Typical freemium app</th></tr></thead>
+        <tbody>
+          <tr><td>Files per day</td><td class="us" data-l="Goble"><span class="y">●</span> Unlimited</td><td data-l="Online converter">Often a daily cap</td><td data-l="Freemium app">A few free, then pay</td></tr>
+          <tr><td>File size</td><td class="us" data-l="Goble"><span class="y">●</span> No cap</td><td data-l="Online converter">Often capped</td><td data-l="Freemium app">Larger files on paid plan</td></tr>
+          <tr><td>Your files</td><td class="us" data-l="Goble"><span class="y">●</span> Stay on your Mac</td><td data-l="Online converter"><span class="n">●</span> Uploaded to a server</td><td data-l="Freemium app">Usually local</td></tr>
+          <tr><td>Watermarks or ads</td><td class="us" data-l="Goble"><span class="y">●</span> Never</td><td data-l="Online converter">Sometimes</td><td data-l="Freemium app">Sometimes on free tier</td></tr>
+          <tr><td>Price</td><td class="us" data-l="Goble"><span class="y">●</span> Free forever</td><td data-l="Online converter">Free with limits</td><td data-l="Freemium app">One-off or subscription</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note center">"Typical" describes common free plans of web converters and freemium Mac utilities; individual tools differ.</p>
+  </div>
+</section>
+
+<!-- Deep features -->
+<section class="band" id="features" style="padding-bottom:0">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker">Features</div>
+      <h2 class="h2">The tools you reach for,<br>one hover away.</h2>
+    </div>
+
+    <div class="feat reveal">
+      <div class="txt">
+        <div class="kicker">Compress</div>
+        <h3>Much smaller.<br>Looks the same.</h3>
+        <p>Goble shrinks images, videos and PDFs as far as it can, then checks the result still looks the same, the way TinyPNG does. Your original is never touched.</p>
+        <ul><li>PNG to a smart 256-colour palette, transparency kept</li><li>JPG and HEIC at the lowest quality you can't see</li><li>Video to efficient HEVC, images inside PDFs slimmed</li><li>Hold ⌥ while dropping for the smallest file</li></ul>
+      </div>
+      <div class="panel">
+        <div class="ba" id="ba" style="--x:50%">
+          <div class="img"><i class="petp" data-pet="0"></i></div>
+          <div class="img after"><i class="petp" data-pet="0"></i></div>
+          <div class="line"></div><div class="knob" aria-hidden="true">⇆</div>
+          <span class="tag l">Original · 4.2 MB</span><span class="tag r">Goble · 812 KB</span>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare original and compressed image" id="baRange">
+        </div>
+        <div class="ssim"><span>Drag to compare</span><span>Visual match <b>99.2%</b> · <b>−81%</b> size</span></div>
+      </div>
+    </div>
+
+    <div class="feat flip reveal">
+      <div class="txt">
+        <div class="kicker">Convert</div>
+        <h3>Any format to<br>the one you need.</h3>
+        <p>Drop a file on Convert and pick the format. If there is only one sensible choice, Goble just does it. iPhone photos come out the right way up, with their colours and details kept.</p>
+        <ul><li>Several images become one PDF, in the order you dropped them</li><li>You are never offered the format a file already is</li><li>Also in Finder: right-click, Quick Actions</li></ul>
+      </div>
+      <div class="panel">
+        <div class="mute" style="font-size:14px;margin-bottom:12px">Pick what you have</div>
+        <div class="chips" id="from" role="group" aria-label="Convert from"></div>
+        <div class="arrow">Goble can make</div>
+        <div class="outs" id="outs" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="feat reveal">
+      <div class="txt">
+        <div class="kicker">Shake-to-Act</div>
+        <h3>Shake a file.<br>Actions bloom.</h3>
+        <p>You don't have to go to the notch at all. Drag any file, shake the cursor, and glass bubbles appear around it with the actions for that kind of file. Drop on one. Done.</p>
+        <ul><li>Images, video, PDF, audio and documents each get their own bubbles</li><li>Esc or drop outside to cancel</li><li>Choose your bubbles in Settings</li></ul>
+      </div>
+      <div class="panel">
+        <div class="play" id="play">
+          <div class="toast" id="toast">Done · Hero.png <b>4.2 MB → 812 KB</b></div>
+          <div class="pfile" id="pfile"><div class="doc"></div>Hero.png</div>
+          <p class="hint" id="hint">Try it: drag the file and shake it left and right</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Bento -->
+<section class="band" style="padding-top:clamp(40px,6vw,80px)">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker">And everything else</div>
+      <h2 class="h2">Many little apps.<br>One little notch.</h2>
+      <p class="lead">Goble does the job of a file shelf, a compressor, a converter, a menu-bar icon hider, a camera mirror and a clipboard manager, in one native app.</p>
+    </div>
+    <div class="bento" id="bento"></div>
+  </div>
+</section>
+
+<!-- Light -->
+<section class="band" id="light">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">Light by design</div>
+      <h2 class="h2">Your battery<br>won't notice.</h2>
+      <p class="lead">Most people delete notch apps within a week because of battery drain. Goble is built the other way round, and shows you its own CPU and memory use in Settings.</p>
+    </div>
+    <div class="grid4 reveal">
+      <div class="tile"><b>~0%</b><span>CPU when idle. No timers, no polling; it reacts to events and sleeps.</span></div>
+      <div class="tile"><b>&lt;4 MB</b><span>App binary. Swift and Apple frameworks only.</span></div>
+      <div class="tile"><b>0</b><span>Third-party dependencies.</span></div>
+      <div class="tile"><b>Pauses</b><span>Animations stop in Low Power Mode and while the screen is locked.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Privacy -->
+<section class="band" id="privacy" style="padding-top:0">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">Privacy</div>
+      <h2 class="h2">Yours, and only yours.</h2>
+    </div>
+    <div class="grid3 reveal">
+      <div class="tile"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffc848" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><h3>On your Mac</h3><p>Compression, conversion, OCR and background removal use Apple's built-in frameworks.</p></div>
+      <div class="tile"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffc848" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M3 3l18 18"/></svg><h3>No account</h3><p>No sign-up, no analytics, no tracking. Password-manager copies are never saved.</p></div>
+      <div class="tile"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffc848" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><h3>Asks only when needed</h3><p>Nothing is asked at startup. Each feature asks the first time you use it, and the rest keeps working if you say no.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Download -->
+<section class="band get center" id="download">
+  <div class="wrap">
+    <div class="reveal">
+      <i data-pet="0" style="width:96px;margin:0 auto 26px;display:block"></i>
+      <h2 class="h2">Get Goble.</h2>
+      <p class="lead">For Macs with Apple Silicon (M1 or newer) on macOS 14 Sonoma or later. The Liquid Glass look needs macOS 26.</p>
+    </div>
+    <div class="getbox reveal">
+      <div class="tile">
+        <h3>Download the app</h3>
+        <p>A signed DMG from GitHub Releases. It checks for updates once a day.</p>
+        <a class="btn primary" href="https://github.com/famaulana/Goble-Notch/releases/latest">Download for macOS</a>
+      </div>
+      <div class="tile">
+        <h3>Install in three steps</h3>
+        <ol><li>Open the DMG and drag Goble Notch to Applications.</li><li>Open it. Look for the little pixel face in your menu bar.</li><li>Rest your cursor on the notch. Say hi.</li></ol>
+        <p class="note" style="text-align:left">Warning that it can't be opened? Right-click the app, choose Open, then Open. Only once.</p>
+      </div>
+    </div>
+    <div class="support reveal" style="text-align:left">
+      <div><h3>Enjoying Goble?</h3><p class="mute" style="margin-top:6px">Made by one person, Ghups, in Indonesia, in spare time. It stays free. A treat keeps the pet fed.</p></div>
+      <div class="ctas" style="margin:0"><a class="btn primary" href="https://trakteer.id/famaulana/gift">Treat me on Trakteer</a><a class="btn ghost" href="https://github.com/famaulana/Goble-Notch">Star on GitHub</a></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Farhan Agung Maulana (Ghups) · GPL-3.0 · Made in Indonesia</span>
+    <span><a href="https://github.com/famaulana/Goble-Notch">GitHub</a><a href="https://github.com/famaulana/Goble-Notch/issues">Report a bug</a><a href="https://github.com/famaulana/Goble-Notch/blob/main/CHANGELOG.md">What's new</a></span>
+  </div>
+</footer>
+
+<script>
+{
+  /* ---------- pet (same 13x11 grid as the app and menu-bar icons) ---------- */
+  const PET = ["....XXXXX....","..XXXXXXXXX..",".XXXXXXXXXXX.",".XX.XXXXX.XX.","XXX.XXXXX.XXX","XXXXXXXXXXXXX","XXXX.....XXXX","XXXX.....XXXX","XXXXX...XXXXX",".XXXXXXXXXXX.","..XXXXXXXXX.."];
+  const SLEEP = ["....XXXXX....","..XXXXXXXXX..",".XXXXXXXXXXX.",".XXXXXXXXXXX.","XX..XXXXX..XX","XXXXXXXXXXXXX","XXXXXXXXXXXXX","XXXXX...XXXXX","XXXXXXXXXXXXX",".XXXXXXXXXXX.","..XXXXXXXXX.."];
+  function petSVG(mode) {
+    const g = mode === "sleep" ? SLEEP : PET, rows = g.length;
+    let r = "";
+    g.forEach((row, j) => [...row].forEach((c, i) => {
+      if (c === "X") {
+        let col = j >= rows - 2 ? "#e8a028" : "#ffc848";
+        if ((i === 3 && j === 1) || (i === 2 && j === 2)) col = "#ffe28c";
+        r += `<rect x="${i}" y="${j}" width="1.02" height="1.02" fill="${col}"/>`;
+      } else if (j > 2 && j < rows - 2 && row.slice(0, i).includes("X") && row.slice(i + 1).includes("X")) {
+        r += `<rect x="${i}" y="${j}" width="1.02" height="1.02" fill="#18121e"/>`;
+      }
+    }));
+    return `<svg class="pet" viewBox="0 0 13 11" width="100%" aria-hidden="true">${r}</svg>`;
+  }
+  document.querySelectorAll("[data-pet]").forEach(el => {
+    el.innerHTML = petSVG(el.dataset.mode);
+    const w = +el.dataset.pet; if (w) el.style.width = (w * 0.7) + "px";
+  });
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- clock in the fake menu bar ---------- */
+  const clock = document.getElementById("clock");
+  const tick = () => { const d = new Date(); clock.textContent = d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}); };
+  tick(); setInterval(tick, 30000);
+
+  /* ---------- pinned scroll story ---------- */
+  const STATES = [
+    {s: "zoom",     w: 24, h: 3.4, cap: "<b>Meet Goble.</b> A little pet that lives in your notch."},
+    {s: "rest",     w: 24, h: 3.4, cap: "<b>Rests quietly</b> at the top of your screen, and opens when you rest the cursor on it."},
+    {s: "shelf",    w: 58, h: 20,  cap: "<b>Shelf.</b> Drop files on the notch, drag them out later."},
+    {s: "shake",    w: 15, h: 3.4, cap: "<b>Shake-to-Act.</b> Shake a dragged file and the right actions bloom around your cursor."},
+    {s: "compress", w: 46, h: 18,  cap: "<b>Compress.</b> Much smaller, looks the same. No limits."},
+    {s: "music",    w: 54, h: 21,  cap: "<b>Music,</b> with the player you already use."},
+    {s: "today",    w: 54, h: 26,  cap: "<b>Your day,</b> with a Join button when it's time."},
+    {s: "clip",     w: 62, h: 17,  cap: "<b>Clipboard history.</b> ⌥⌘V, pick, and it pastes."},
+    {s: "play",     w: 48, h: 17,  cap: "<b>And a pet to play with.</b> Throw the ball. It brings it back."}
+  ];
+  const story = document.getElementById("story"), device = document.getElementById("device"),
+        notch = document.getElementById("notch"), caption = document.getElementById("caption"),
+        steps = document.getElementById("steps"), narrow = matchMedia("(max-width:600px)");
+  steps.innerHTML = STATES.map(() => "<i></i>").join("");
+  const dots = [...steps.children], layers = [...notch.querySelectorAll(".layer")];
+  let cur = -1;
+  function setState(i) {
+    if (i === cur) return; cur = i;
+    const st = STATES[i], k = narrow.matches && st.h > 4 ? 1.12 : 1;
+    notch.dataset.s = st.s; device.dataset.s = st.s;
+    notch.style.setProperty("--nw", (narrow.matches ? Math.min(st.w, 58) : st.w) + "cqw");
+    notch.style.setProperty("--nh", st.h * k + "cqw");
+    notch.style.setProperty("--nr", st.h > 4 ? "3cqw" : "1.4cqw");
+    layers.forEach(l => l.classList.toggle("on", l.dataset.for === st.s));
+    caption.innerHTML = st.cap;
+    dots.forEach((d, j) => d.classList.toggle("on", j === i));
+  }
+  function onScroll() {
+    const r = story.getBoundingClientRect(), total = story.offsetHeight - innerHeight;
+    const p = Math.min(1, Math.max(0, -r.top / total));
+    const zoomEnd = 0.1, t = Math.min(1, p / zoomEnd), e = 1 - Math.pow(1 - t, 3);
+    const scale = reduce ? 1 : 1 + (narrow.matches ? 1.6 : 3.2) * (1 - e);
+    device.style.transform = `translateY(${(1 - e) * (narrow.matches ? 12 : 22)}vh) scale(${scale})`;
+    const idx = p < zoomEnd * 0.9 ? 0 : 1 + Math.min(STATES.length - 2, Math.floor((p - zoomEnd) / ((1 - zoomEnd) / (STATES.length - 1))));
+    setState(idx);
+  }
+  let ticking = false;
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { onScroll(); ticking = false; }); } }, {passive: true});
+  addEventListener("resize", () => { cur = -1; onScroll(); });
+  onScroll();
+
+  /* ---------- reveal on scroll ---------- */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold: .15});
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+  /* ---------- compress before/after ---------- */
+  const ba = document.getElementById("ba"), baRange = document.getElementById("baRange");
+  baRange.addEventListener("input", () => ba.style.setProperty("--x", baRange.value + "%"));
+
+  /* ---------- convert picker ---------- */
+  const CONVERT = [
+    {from: "HEIC photo", to: [["JPG", "the right way up"], ["PNG", "lossless"], ["WebP", "small for web"], ["TIFF", "for print"], ["PDF", "one page"]]},
+    {from: "PNG / JPG", to: [["JPG", "white behind transparency"], ["PNG", ""], ["HEIC", "half the size"], ["WebP", ""], ["PDF", ""]]},
+    {from: "Several images", to: [["One PDF", "a page each, in drop order"]]},
+    {from: "PDF", to: [["PNG", "every page"], ["JPG", "every page"], ["TXT", "the text inside"]]},
+    {from: "Video", to: [["MP4", ""], ["MOV", ""], ["GIF", ""], ["M4A", "audio only"]]},
+    {from: "Audio", to: [["M4A", ""], ["WAV", ""]]},
+    {from: "Word / RTF / HTML", to: [["PDF", ""], ["DOCX", ""], ["TXT", ""], ["RTF", ""], ["HTML", ""]]}
+  ];
+  const from = document.getElementById("from"), outs = document.getElementById("outs");
+  from.innerHTML = CONVERT.map((c, i) => `<button class="chip" type="button" aria-pressed="${i === 0}" data-i="${i}">${c.from}</button>`).join("");
+  function showOuts(i) {
+    outs.innerHTML = CONVERT[i].to.map(([f, n], k) => `<div class="out" style="animation-delay:${k * 50}ms">${f}${n ? `<small>${n}</small>` : ""}</div>`).join("");
+    from.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
+  }
+  from.addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) showOuts(+b.dataset.i); });
+  showOuts(0);
+
+  /* ---------- Shake-to-Act playground ---------- */
+  const play = document.getElementById("play"), pfile = document.getElementById("pfile"),
+        hint = document.getElementById("hint"), toast = document.getElementById("toast");
+  const ACTIONS = ["Compress", "To JPG", "To PNG", "Cut out", "Text"];
+  const bubbles = ACTIONS.map(a => { const b = document.createElement("span"); b.className = "pb"; b.textContent = a; play.appendChild(b); return b; });
+  let drag = null;
+  function placeBubbles(x, y) {
+    const R = Math.min(118, play.clientWidth / 3.4);
+    bubbles.forEach((b, i) => {
+      const a = (-90 + (i - 2) * 52) * Math.PI / 180;
+      b.style.left = Math.max(46, Math.min(play.clientWidth - 46, x + Math.cos(a) * R)) + "px";
+      b.style.top = Math.max(46, Math.min(play.clientHeight - 46, y + Math.sin(a) * R + 30)) + "px";
+      setTimeout(() => b.classList.add("show"), reduce ? 0 : i * 45);
+    });
+  }
+  function hideBubbles() { bubbles.forEach(b => b.classList.remove("show", "hot")); }
+  pfile.addEventListener("pointerdown", e => {
+    e.preventDefault(); pfile.setPointerCapture(e.pointerId);
+    const pr = play.getBoundingClientRect(), fr = pfile.getBoundingClientRect();
+    drag = {dx: e.clientX - fr.left, dy: e.clientY - fr.top, pr, lastX: e.clientX, dir: 0, flips: [], open: false, ox: 0, oy: 0};
+    pfile.classList.add("drag"); hint.textContent = "Now shake it left and right…";
+  });
+  pfile.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const x = e.clientX - drag.pr.left, y = e.clientY - drag.pr.top;
+    pfile.style.left = (x - drag.dx) + "px"; pfile.style.top = (y - drag.dy) + "px";
+    const dx = e.clientX - drag.lastX;
+    if (Math.abs(dx) > 6) {
+      const d = Math.sign(dx);
+      if (d !== drag.dir && drag.dir !== 0) { const now = performance.now(); drag.flips = drag.flips.filter(t => now - t < 700); drag.flips.push(now); }
+      drag.dir = d; drag.lastX = e.clientX;
+    }
+    if (!drag.open && drag.flips.length >= 3) { drag.open = true; placeBubbles(x, y); hint.textContent = "Drop on a bubble"; }
+    if (drag.open) bubbles.forEach(b => {
+      const bx = parseFloat(b.style.left), by = parseFloat(b.style.top);
+      b.classList.toggle("hot", Math.hypot(bx - x, by - y) < 46);
+    });
+  });
+  function end(e) {
+    if (!drag) return;
+    const hot = bubbles.find(b => b.classList.contains("hot"));
+    pfile.classList.remove("drag");
+    if (hot) {
+      toast.innerHTML = hot.textContent === "Compress" ? "Done · Hero.png <b>4.2 MB → 812 KB</b>" : `Done · ${hot.textContent} <b>✓</b>`;
+      toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 2200);
+      hint.textContent = "Done. Try again?";
+    } else hint.textContent = drag.open ? "Dropped outside: cancelled. Try again?" : "Try it: drag the file and shake it left and right";
+    hideBubbles(); drag = null;
+    pfile.style.transition = "left .5s, top .5s"; pfile.style.left = "12%"; pfile.style.top = "34%";
+    setTimeout(() => pfile.style.transition = "", 520);
+  }
+  pfile.addEventListener("pointerup", end); pfile.addEventListener("pointercancel", end);
+
+  /* ---------- bento cards ---------- */
+  const B = [
+    {t: "Shelf", d: "A pocket for files while you work. Drag in, drag out, AirDrop.", m: `<div class="mrow"><span class="pill">Hero.png</span><span class="pill">Demo.mov</span><span class="pill">+2</span></div>`},
+    {t: "Finder right-click", d: "Compress, convert, make a PDF or copy text from Quick Actions.", m: `<div style="display:grid;gap:6px;font-size:13px"><span class="pill">Compress with Goble</span><span class="pill">Convert to JPG</span><span class="pill">Make PDF</span></div>`},
+    {t: "Music", d: "Apple Music, Spotify and YouTube Music, with cover art in the notch.", m: `<div class="mrow"><span style="width:40px;height:40px;border-radius:9px;background:radial-gradient(circle at 30% 30%,#ffc848,#e8622a 55%,#5a3fd1)"></span><div style="flex:1"><b>Paper Sky</b><div class="mute" style="font-size:12px">Lumen Coast</div></div><span class="wave"><i></i><i></i><i></i><i></i></span></div>`},
+    {t: "Today", d: "Events with Join buttons, reminders, and add an event by just typing.", m: `<div class="mrow"><div><b>Design review</b><div class="mute" style="font-size:12px">10:00 · in 8m</div></div><span class="pill" style="background:#50dc96;color:#03170c;font-weight:700">Join</span></div>`},
+    {t: "Widgets", d: "Weather, system load, a scratch note and a colour picker.", m: `<div class="mrow"><div><b style="font-size:22px">31°</b><div class="mute" style="font-size:12px">Jakarta</div></div><div><b>CPU 3%</b><div class="mute" style="font-size:12px">RAM 41%</div></div><span class="pill">#FFC848</span></div>`},
+    {t: "Clipboard history", d: "Press ⌥⌘V, pick something you copied earlier, it pastes.", m: `<div class="mrow"><span class="pill">goble.app</span><span class="pill" style="box-shadow:0 0 0 2px #5aa0ff">Screenshot</span><span class="pill">#FFC848</span></div>`},
+    {t: "Mirror", d: "Check your face and mic before a call. Camera off when you leave.", m: `<div class="mrow"><span style="flex:1;height:54px;border-radius:12px;background:linear-gradient(135deg,#3a3f6b,#1a1c38)"></span><div style="display:flex;gap:3px;align-items:flex-end;height:40px">${[30,60,90,50,70].map(h => `<i style="width:5px;height:${h}%;background:#50dc96;border-radius:2px"></i>`).join("")}</div></div>`},
+    {t: "Apps & Shortcuts", d: "Pinned apps and your Apple Shortcuts, one click away.", m: `<div class="mrow">${["#5aa0ff","#50dc96","#ff78b4","#ffc848"].map(c => `<span class="ic" style="background:${c}"></span>`).join("")}</div>`},
+    {t: "Hidden icons", d: "Rescue menu-bar icons stuck behind the notch.", m: `<div class="mrow">${["◐","⌁","☁︎","♫","⚡︎"].map(c => `<span class="ic" style="background:rgba(255,255,255,.08)">${c}</span>`).join("")}</div>`},
+    {t: "Play", d: "7 pets in 10 colours. Throw the ball, feed, pat. And a runner game.", w3: 1, m: `<div style="position:relative;height:52px"><i data-pet="0" data-mode="run" style="position:absolute;width:48px;bottom:0;animation:run 3.2s infinite ease-in-out"></i><span class="ball" style="width:14px;height:14px"></span></div>`},
+    {t: "Focus timer", d: "Start a session from the header; the time left sits in the closed notch.", w3: 1, m: `<div class="mrow"><b style="font-size:26px;letter-spacing:-.02em">24:12</b><span class="pill">5 · 15 · 25 · 50 min</span></div>`}
+  ];
+  const bento = document.getElementById("bento");
+  bento.innerHTML = B.map(c => `<article class="card reveal${c.w3 ? " w3" : ""}"><h3>${c.t}</h3><p>${c.d}</p><div class="mini"><div class="notch" style="--nw:${c.w3 ? 60 : 78}cqw">${c.m}</div></div></article>`).join("");
+  bento.querySelectorAll("[data-pet]").forEach(el => el.innerHTML = petSVG(el.dataset.mode));
+  bento.querySelectorAll(".reveal").forEach(el => io.observe(el));
+}
+</script>
+</body>
+</html>
