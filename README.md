@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/famaulana/Goble-Notch/releases/latest"><img src="https://img.shields.io/github/v/release/famaulana/Goble-Notch?style=flat-square&label=download&color=FFC848" alt="Latest release"></a>
+  <a href="https://github.com/famaulana/Goble-Notch/releases/latest"><img src="https://img.shields.io/github/v/release/famaulana/Goble-Notch?style=flat-square&label=download&color=FFC848&cacheSeconds=600" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-111?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Apple%20Silicon-only-111?style=flat-square" alt="Apple Silicon only">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/famaulana/Goble-Notch?style=flat-square&color=5AA0FF" alt="License GPL-3.0"></a>
-  <a href="https://github.com/famaulana/Goble-Notch/stargazers"><img src="https://img.shields.io/github/stars/famaulana/Goble-Notch?style=flat-square&color=50DC96" alt="GitHub stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/famaulana/Goble-Notch?style=flat-square&color=5AA0FF&cacheSeconds=3600" alt="License GPL-3.0"></a>
+  <a href="https://github.com/famaulana/Goble-Notch/stargazers"><img src="https://img.shields.io/github/stars/famaulana/Goble-Notch?style=flat-square&color=50DC96&cacheSeconds=600" alt="GitHub stars"></a>
   <a href="https://trakteer.id/famaulana/gift"><img src="https://img.shields.io/badge/%E2%98%95%20Trakteer-support-BE1E2D?style=flat-square" alt="Support on Trakteer"></a>
 </p>
 
