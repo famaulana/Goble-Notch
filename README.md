@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="128" alt="Goble Notch icon: a pixel pet gobbling a file under the notch">
+  <img src="docs/assets/icon-1024.png" width="128" alt="Goble Notch icon: Goble, a honey-yellow pixel pet, under the notch">
 </p>
 
 <h1 align="center">Goble Notch</h1>
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/famaulana/Goble-Notch/releases/latest"><img src="https://img.shields.io/github/v/release/famaulana/Goble-Notch?style=flat-square&label=download&color=FFCE5A" alt="Latest release"></a>
+  <a href="https://github.com/famaulana/Goble-Notch/releases/latest"><img src="https://img.shields.io/github/v/release/famaulana/Goble-Notch?style=flat-square&label=download&color=FFC848" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-111?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Apple%20Silicon-only-111?style=flat-square" alt="Apple Silicon only">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/famaulana/Goble-Notch?style=flat-square&color=5AA0FF" alt="License GPL-3.0"></a>
@@ -342,6 +342,17 @@ xcodebuild -project GobleNotch.xcodeproj -scheme GobleNotch -destination 'platfo
 scripts/size-report.sh        # binary < 4 MB, system libraries only
 scripts/release.sh            # DMG in dist/ (TEAM_ID=… NOTARY_PROFILE=… to sign + notarize)
 ```
+
+### App icon & social preview
+
+The app icon, the menu-bar face and the social preview all use the same 13 × 11 pixel pet and brand colours (honey `#FFC848` on smoked glass). They're generated, not drawn by hand:
+
+```bash
+pip3 install pillow
+python3 scripts/assets/make_icon.py     # AppIcon.appiconset + docs/assets/icon*.png
+python3 scripts/assets/make_social.py   # docs/assets/social-preview.png (1280 × 640)
+```
+If you change the pet, change the grid in `scripts/assets/make_icon.py` **and** `GobleNotch/App/TrayIcon.swift`. Upload the social preview in *GitHub → Settings → General → Social preview*.
 
 ### Project layout
 ```
