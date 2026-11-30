@@ -74,9 +74,9 @@ struct EarGlyphView: View {
 struct WaveformGlyph: View {
     let playing: Bool
     var body: some View {
-        // 12 fps is plenty for 4 tiny bars; stands still in Low Power Mode / when away.
+        // 8 fps is plenty for 4 tiny bars; stands still in Low Power Mode / when away.
         let animate = playing && !EnergyMonitor.shared.saving
-        TimelineView(.animation(minimumInterval: 1 / 12, paused: !animate)) { context in
+        TimelineView(.animation(minimumInterval: 1 / 8, paused: !animate)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             HStack(spacing: 2) {
                 ForEach(0..<4, id: \.self) { i in

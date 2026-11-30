@@ -21,13 +21,30 @@ final class MenuBarPetBrain {
     @ObservationIgnored private var pettedAt = Date.distantPast
     @ObservationIgnored private var hearts: [(p: CGPoint, life: Double)] = []
     @ObservationIgnored private var wanderTarget: CGFloat?
-    @ObservationIgnored private var nextWander = Date.distantPast
+    /// While something is live the pet wanders in short bursts: walk somewhere, then stand
+    /// still (clock stopped, 0 % CPU) for a few seconds. Continuous 15 fps for a whole album
+    /// was the main idle CPU cost.
+    @ObservationIgnored private var restTask: Task<Void, Never>?
 
     let size = Tokens.Pet.menuBarSize
     var pixel: CGFloat { size / CGFloat(PixelPet.height) }
     var spriteW: CGFloat { pixel * CGFloat(PixelPet.width) }
 
-    func wake() { if !active { active = true; last = nil } }
+    func wake() {
+        restTask?.cancel(); restTask = nil
+        if !active { active = true; last = nil }
+    }
+
+    private func restThenWander() {
+        active = false
+        restTask?.cancel()
+        restTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Double.random(in: 6...14)))
+            guard !Task.isCancelled else { return }
+            self?.wanderTarget = nil
+            self?.wake()
+        }
+    }
 
     func pat() {
         pettedAt = .now
@@ -54,9 +71,8 @@ final class MenuBarPetBrain {
             target = max(0, min(rest, c - spriteW / 2))
             speed = 70
         } else if live {
-            if wanderTarget == nil || date >= nextWander {
+            if wanderTarget == nil {
                 wanderTarget = CGFloat.random(in: 0...rest)
-                nextWander = date.addingTimeInterval(Double.random(in: 2...5))
             }
             target = wanderTarget ?? rest
         } else {
@@ -81,8 +97,11 @@ final class MenuBarPetBrain {
 
         // Settle: idle, at rest, nothing to animate → stop the clock.
         let recentlyPetted = date.timeIntervalSince(pettedAt) < 1.2
-        if !live && cursorX == nil && !moving && hearts.isEmpty && !recentlyPetted {
-            active = false
+        let calm = cursorX == nil && !moving && hearts.isEmpty && !recentlyPetted
+        if calm && !live {
+            active = false                       // home and napping
+        } else if calm && live {
+            restThenWander()                     // reached the spot: pause, then wander again
         }
     }
 
@@ -127,8 +146,8 @@ struct MenuBarPetView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let running = (brain.active || live) && !reduceMotion && !EnergyMonitor.shared.saving
-        TimelineView(.animation(minimumInterval: 1 / 15, paused: !running)) { ctx in
+        let running = brain.active && !reduceMotion && !EnergyMonitor.shared.saving
+        TimelineView(.animation(minimumInterval: 1 / 12, paused: !running)) { ctx in
             Canvas { gc, size in
                 if running { brain.step(ctx.date, width: size.width, live: live) }
                 brain.draw(&gc, size: size, look: look, date: ctx.date)

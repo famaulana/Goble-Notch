@@ -122,7 +122,8 @@ struct NotchRootView: View {
     private var menuBarPet: some View {
         if model.showsPet {
             let g = model.geometry
-            let live = env.currentEar.priority != .idle
+            // Only things that are actively happening make the pet wander (not "files on the shelf").
+            let live = env.currentEar.priority >= .timer
             let h = PetSpriteView.height(for: Tokens.Pet.menuBarSize)
             MenuBarPetView(brain: model.petBrain, look: env.settings.petLook, live: live)
                 .frame(width: Tokens.Pet.walkWidth, height: h)

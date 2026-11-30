@@ -105,6 +105,14 @@ final class NowPlayingService: NotchFeature {
     func pageWillAppear() { if nowPlaying == nil { resync() } }
 
     private func apply(_ incoming: NowPlaying?, from provider: NowPlayingProvider) {
+        // Players (media-control especially) repeat the same state often. Skip updates that
+        // change nothing visible, so the ears and Music page don't re-render for nothing.
+        if let np = incoming, let cur = nowPlaying, np.sourceID == cur.sourceID, np.title == cur.title,
+           np.artist == cur.artist, np.isPlaying == cur.isPlaying, abs(np.duration - cur.duration) < 1,
+           abs(np.currentPosition() - cur.currentPosition()) < 2,
+           np.artwork == nil || cur.artwork != nil {
+            return
+        }
         guard var np = incoming else {
             if nowPlaying?.sourceID == provider.id { withNotchAnimation { nowPlaying = nil } }
             return
