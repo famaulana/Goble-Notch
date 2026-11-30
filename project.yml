@@ -63,7 +63,9 @@ targets:
           STRIP_STYLE: all
           DEPLOYMENT_POSTPROCESSING: YES
           DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
-          SWIFT_REFLECTION_METADATA_LEVEL: none
+          # Keep reflection metadata: SwiftUI reads it to find @State/@Environment fields.
+          # Setting it to none makes the Release app crash at launch.
+          SWIFT_REFLECTION_METADATA_LEVEL: all
           ENABLE_TESTABILITY: NO
 
   GobleNotchTests:
