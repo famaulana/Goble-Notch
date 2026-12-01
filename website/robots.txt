@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://famaulana.github.io/Goble-Notch/sitemap.xml
+Sitemap: https://goble-notch.famaulana.com/sitemap.xml
