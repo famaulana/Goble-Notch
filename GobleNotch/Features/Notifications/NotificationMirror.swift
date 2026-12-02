@@ -164,6 +164,7 @@ final class NotificationMirror: NotchFeature {
             fresh.append(n)
         }
         guard let latest = fresh.last else { return }
+        Log.feature.info("Notification from \(latest.bundleID, privacy: .public) (\(fresh.count, privacy: .public) new)")
         withNotchAnimation(.notchQuick) {
             items.insert(contentsOf: fresh.reversed(), at: 0)
             if items.count > Self.maxItems { items.removeLast(items.count - Self.maxItems) }

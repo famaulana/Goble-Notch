@@ -92,6 +92,7 @@ struct NotchRootView: View {
         .frame(width: g.panelFrame.width, height: g.panelFrame.height, alignment: .top)
         .overlay(alignment: .topLeading) { menuBarPet }
         .overlay(alignment: .top) { toast }
+        .overlay(alignment: .top) { notificationPeek }
         .notchAnimation(.notch, value: model.presentation)
         .notchAnimation(.notch, value: model.bodyHeight)
         .notchAnimation(.notch, value: env.currentEar.priority)
@@ -182,6 +183,40 @@ struct NotchRootView: View {
         case .dropTarget:
             NotchDropModeView(model: model)
                 .transition(.contentSwap)
+        }
+    }
+
+    /// A new notification from another app, budding out under the closed notch for a few
+    /// seconds (the ears show its icon + title at the same time). Read-only: hover the
+    /// notch to open the Notifications page.
+    @ViewBuilder
+    private var notificationPeek: some View {
+        if model.presentation == .closed, env.toast == nil, env.settings.notificationPeek,
+           env.settings.earSources.contains(.notification), let n = env.notifications.flash {
+            HStack(alignment: .top, spacing: 10) {
+                Image(nsImage: env.notifications.icon(for: n.bundleID))
+                    .resizable().frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        Text(n.appName).font(Tokens.Typography.caption).foregroundStyle(Tokens.Color.textTertiary)
+                        Spacer(minLength: 0)
+                        Text("now").font(Tokens.Typography.caption).foregroundStyle(Tokens.Color.textTertiary)
+                    }
+                    Text([n.title, n.subtitle].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(Tokens.Typography.body.weight(.semibold)).foregroundStyle(Tokens.Color.text).lineLimit(1)
+                    if !n.body.isEmpty {
+                        Text(n.body).font(Tokens.Typography.caption).foregroundStyle(Tokens.Color.textSecondary)
+                            .lineLimit(2)
+                    }
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .frame(width: 340)
+            .smokedGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .offset(y: model.bodyHeight + 8)
+            .transition(.bud)
+            .id(n.id)
+            .allowsHitTesting(false)
         }
     }
 

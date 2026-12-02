@@ -13,6 +13,8 @@ struct NotificationsPane: View {
                 Toggle("Show notifications in the notch", isOn: $s.notificationsEnabled)
                     .onChange(of: s.notificationsEnabled) { _, _ in mirror.reconcile() }
                 Hint("New notifications appear in the closed notch for a few seconds and stay on the Notifications page. Goble only reads them, on this Mac; nothing is saved or sent anywhere.")
+                Toggle("Show a preview card under the notch", isOn: $s.notificationPeek)
+                Hint("Off: only the app icon and title in the notch's sides.")
                 switch mirror.status {
                 case .running:
                     Label("Working", systemImage: "checkmark.circle.fill").foregroundStyle(.green)

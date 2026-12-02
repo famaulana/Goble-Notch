@@ -142,6 +142,8 @@ final class AppSettings {
     var notificationsEnabled: Bool { didSet { save(notificationsEnabled, "notificationsEnabled") } }
     /// Bundle IDs whose notifications stay out of the notch.
     var notificationsExcluded: [String] { didSet { save(notificationsExcluded, "notificationsExcluded") } }
+    /// Also show a small card under the closed notch (not just the icon in the ears).
+    var notificationPeek: Bool { didSet { save(notificationPeek, "notificationPeek") } }
 
     // Clipboard
     var clipboardEnabled: Bool { didSet { save(clipboardEnabled, "clipboardEnabled") } }
@@ -259,6 +261,7 @@ final class AppSettings {
         syncEnabled = d.object(forKey: "syncEnabled") as? Bool ?? false
         notificationsEnabled = d.object(forKey: "notificationsEnabled") as? Bool ?? false
         notificationsExcluded = d.stringArray(forKey: "notificationsExcluded") ?? []
+        notificationPeek = d.object(forKey: "notificationPeek") as? Bool ?? true
         lastFocusMinutes = d.object(forKey: "focusMinutes") as? Int ?? 25
         weatherCity = d.string(forKey: "weatherCity") ?? ""
         useFahrenheit = d.object(forKey: "useFahrenheit") as? Bool ?? (Locale.current.measurementSystem == .us)
