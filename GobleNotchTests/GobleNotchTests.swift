@@ -214,3 +214,12 @@ final class ProTests: XCTestCase {
         XCTAssertNil(ProStore.verify("not-a-token"))
     }
 }
+
+final class AgentDescribeTests: XCTestCase {
+    @MainActor func testPlainWordsForCommonTools() {
+        XCTAssertEqual(AgentHub.describe(tool: "Bash", input: ["command": "ls -la"]).action, "run a command")
+        XCTAssertEqual(AgentHub.describe(tool: "Bash", input: ["command": "ls -la"]).detail, "ls -la")
+        XCTAssertEqual(AgentHub.describe(tool: "Write", input: ["file_path": "/tmp/a.txt"]).action, "create a file")
+        XCTAssertEqual(AgentHub.describe(tool: "mcp__github__create_issue", input: [:]).action, "use create issue (github)")
+    }
+}

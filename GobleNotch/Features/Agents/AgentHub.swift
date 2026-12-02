@@ -18,7 +18,11 @@ struct AgentSession: Identifiable, Equatable {
     var detail: String
     var updated: Date
 
-    var project: String { cwd.isEmpty ? agent.title : (cwd as NSString).lastPathComponent }
+    var project: String {
+        if cwd.isEmpty { return agent.title }
+        if cwd == FileManager.default.homeDirectoryForCurrentUser.path { return "Home folder" }
+        return (cwd as NSString).lastPathComponent
+    }
 }
 
 /// A permission request waiting for Allow / Deny in the notch.
@@ -175,14 +179,21 @@ final class AgentHub: NotchFeature {
     private func ask(id: String, cwd: String, json: [String: Any]) async -> Data {
         let tool = json["tool_name"] as? String ?? "a tool"
         let input = json["tool_input"] as? [String: Any] ?? [:]
-        let summary = (input["command"] as? String)
-            ?? (input["file_path"] as? String).map { ($0 as NSString).abbreviatingWithTildeInPath }
-            ?? (input["url"] as? String)
-            ?? (input["description"] as? String)
-            ?? tool
-        upsert(id, .claude, cwd: cwd, state: .needsYou, detail: "Wants to use \(tool)")
+
+        // Questions with answer choices (AskUserQuestion) aren't a yes/no permission: Allow/Deny
+        // would be meaningless. Hand them straight back to the terminal and just tell the user.
+        if Self.terminalOnlyTools.contains(tool) {
+            let question = Self.firstQuestion(input) ?? "Claude Code has a question for you"
+            upsert(id, .claude, cwd: cwd, state: .needsYou, detail: question)
+            chime("Tink")
+            env?.showToast("Claude Code is asking: \(question.prefix(60))")
+            return Data()
+        }
+
+        let summary = Self.describe(tool: tool, input: input)
+        upsert(id, .claude, cwd: cwd, state: .needsYou, detail: "Wants to \(summary.action)")
         let ask = AgentAsk(sessionID: id, agent: .claude, project: sessions.first { $0.id == id }?.project ?? "",
-                           tool: tool, summary: summary, asked: .now)
+                           tool: summary.action, summary: summary.detail, asked: .now)
         asks.append(ask)
         chime("Tink")
         if env?.settings.agentAutoOpen == true { env?.onAgentNeedsYou?() }
@@ -198,6 +209,59 @@ final class AgentHub: NotchFeature {
             // The body runs synchronously on the caller (the main actor); say so for older compilers.
             MainActor.assumeIsolated { self.waiting[ask.id] = continuation }
         }
+    }
+
+    /// Tools whose "permission" is really a question with choices: answered in the terminal.
+    private static let terminalOnlyTools: Set<String> = ["AskUserQuestion"]
+
+    private static func firstQuestion(_ input: [String: Any]) -> String? {
+        let questions = input["questions"] as? [[String: Any]]
+        return (questions?.first?["question"] as? String) ?? (input["question"] as? String)
+    }
+
+    /// Plain words for what the agent wants to do, plus the detail to show in the card.
+    static func describe(tool: String, input: [String: Any]) -> (action: String, detail: String) {
+        func path(_ key: String = "file_path") -> String {
+            ((input[key] as? String) ?? (input["path"] as? String) ?? "").replacingOccurrences(
+                of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~")
+        }
+        switch tool {
+        case "Bash":
+            return ("run a command", input["command"] as? String ?? "")
+        case "Edit", "MultiEdit":
+            return ("edit a file", path())
+        case "Write":
+            return ("create a file", path())
+        case "NotebookEdit":
+            return ("edit a notebook", path("notebook_path"))
+        case "Read":
+            return ("read a file", path())
+        case "WebFetch":
+            return ("open a web page", input["url"] as? String ?? "")
+        case "WebSearch":
+            return ("search the web", input["query"] as? String ?? "")
+        case "Task":
+            return ("start a helper agent", input["description"] as? String ?? input["prompt"] as? String ?? "")
+        case "ExitPlanMode":
+            let plan = (input["plan"] as? String ?? "").split(separator: "\n").prefix(3).joined(separator: "\n")
+            return ("start on its plan", plan)
+        default:
+            // MCP tools look like mcp__server__tool_name.
+            if tool.hasPrefix("mcp__") {
+                let parts = tool.split(separator: "_", omittingEmptySubsequences: true)
+                let server = parts.count > 1 ? String(parts[1]) : "a server"
+                let name = parts.dropFirst(2).joined(separator: " ")
+                return ("use \(name.isEmpty ? tool : name) (\(server))", compact(input))
+            }
+            return ("use \(tool)", compact(input))
+        }
+    }
+
+    /// Short one-line JSON of the tool's arguments, for tools we don't know.
+    private static func compact(_ input: [String: Any]) -> String {
+        guard !input.isEmpty, let data = try? JSONSerialization.data(withJSONObject: input, options: [.sortedKeys]),
+              let text = String(data: data, encoding: .utf8) else { return "" }
+        return String(text.prefix(300))
     }
 
     private func handleCodex(_ json: [String: Any]) {

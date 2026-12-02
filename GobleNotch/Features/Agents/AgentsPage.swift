@@ -41,7 +41,7 @@ private struct AskCard: View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
             HStack(spacing: Tokens.Spacing.s) {
                 Image(systemName: "hand.raised.fill").foregroundStyle(Tokens.Color.meetingDot)
-                Text("\(ask.agent.title) wants to use \(ask.tool)")
+                Text("\(ask.agent.title) wants to \(ask.tool)")
                     .font(Tokens.Typography.title).foregroundStyle(Tokens.Color.text).lineLimit(1)
                 Spacer(minLength: 0)
                 if !ask.project.isEmpty {
@@ -51,7 +51,7 @@ private struct AskCard: View {
                     Text("+\(more)").font(Tokens.Typography.caption).foregroundStyle(Tokens.Color.textTertiary)
                 }
             }
-            Text(ask.summary)
+            Text(ask.summary.isEmpty ? "No details" : ask.summary)
                 .font(.system(size: 12, design: .monospaced)).foregroundStyle(Tokens.Color.text)
                 .lineLimit(3).truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
