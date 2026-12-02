@@ -228,16 +228,14 @@ private struct GeneralPane: View {
 
 private struct PagesPane: View {
     @Environment(AppEnvironment.self) private var env
-    @State private var order: [PageID] = []
 
     var body: some View {
         @Bindable var s = env.settings
         Form {
-            Section {
-                List {
-                    ForEach(order) { page in
+            ForEach(PageGroup.allCases) { group in
+                Section {
+                    ForEach(group.tabs) { page in
                         HStack(spacing: 10) {
-                            Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
                             Image(systemName: page.symbol).frame(width: 20).foregroundStyle(Color.accentColor)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(page.title)
@@ -252,16 +250,13 @@ private struct PagesPane: View {
                         }
                         .padding(.vertical, 2)
                     }
-                    .onMove { from, to in
-                        order.move(fromOffsets: from, toOffset: to)
-                        s.enabledPages = order.filter { s.enabledPages.contains($0) }
-                    }
+                } header: {
+                    Text(group.tabs.count > 1 ? "\(group.title) · tabs in one stop" : group.title)
                 }
-                .frame(minHeight: 330)
-            } header: {
-                Text("Drag to reorder · switch off pages you don't use")
-            } footer: {
-                Hint("Swipe left/right in the notch (or use the dots) to move between pages in this order.")
+            }
+
+            Section {
+                Hint("Swipe left/right in the notch (or click the dots) to move between these stops. Stops with more than one page show small tabs at the top left. Switch off a page you don't use; a stop with nothing left disappears.")
             }
 
             Section {
@@ -270,15 +265,15 @@ private struct PagesPane: View {
                 Hint("You can always press ? in the notch's top-right corner.")
             } header: { Text("Help") }
         }
-        .onAppear {
-            order = env.settings.enabledPages + PageID.allCases.filter { !env.settings.enabledPages.contains($0) }
-        }
     }
 
     private func setEnabled(_ page: PageID, _ on: Bool) {
         let s = env.settings
-        if on { s.enabledPages = order.filter { s.enabledPages.contains($0) || $0 == page } }
-        else if s.enabledPages.count > 1 { s.enabledPages.removeAll { $0 == page } }
+        if on {
+            if !s.enabledPages.contains(page) { s.enabledPages.append(page) }
+        } else if s.enabledPages.count > 1 {
+            s.enabledPages.removeAll { $0 == page }
+        }
     }
 }
 

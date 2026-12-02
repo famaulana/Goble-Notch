@@ -122,6 +122,42 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+/// What you swipe between. Related pages share one stop and switch with small tabs in the
+/// header, so the notch has 5 swipe stops instead of 10 (6 with Agent Island).
+/// Feature lifecycles still run per PageID: only the visible tab's feature is active.
+enum PageGroup: String, CaseIterable, Identifiable {
+    case now, files, today, tools, agents, play
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .now: "Now"
+        case .files: "Files"
+        case .today: "Today"
+        case .tools: "Tools"
+        case .agents: "Agents"
+        case .play: "Play"
+        }
+    }
+
+    /// Pages in this stop, in tab order.
+    var tabs: [PageID] {
+        switch self {
+        case .now: [.music, .notifications]
+        case .files: [.shelf, .clipboard]
+        case .today: [.today]
+        case .tools: [.widgets, .apps, .mirror]
+        case .agents: [.agents]
+        case .play: [.play]
+        }
+    }
+
+    static func of(_ page: PageID) -> PageGroup {
+        allCases.first { $0.tabs.contains(page) } ?? .now
+    }
+}
+
 /// Ear priority when the notch is closed:
 /// compression > agent asking > music > agent working > focus timer > meeting < 15 min > shelf > idle.
 enum EarPriority: Int, Comparable {

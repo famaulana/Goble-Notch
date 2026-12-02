@@ -121,6 +121,30 @@ final class NotchViewModel {
         return env.pro.has(.agents) ? all : all.filter { $0 != .agents }
     }
 
+    /// Swipe stops: groups with at least one enabled page, in a fixed order.
+    var groups: [PageGroup] {
+        let enabled = Set(pages)
+        return PageGroup.allCases.filter { $0.tabs.contains(where: enabled.contains) }
+    }
+
+    var group: PageGroup { PageGroup.of(page) }
+
+    /// Enabled tabs of a group (header tabs).
+    func tabs(in group: PageGroup) -> [PageID] {
+        let enabled = Set(pages)
+        return group.tabs.filter(enabled.contains)
+    }
+
+    /// Last tab used in each group, so swiping back returns to it.
+    @ObservationIgnored private var lastTab: [PageGroup: PageID] = [:]
+
+    func select(group target: PageGroup) {
+        let tabs = tabs(in: target)
+        guard let first = tabs.first else { return }
+        let remembered = lastTab[target].flatMap { tabs.contains($0) ? $0 : nil }
+        select(remembered ?? first)
+    }
+
     /// Height of the body for the current presentation.
     var bodyHeight: CGFloat {
         switch presentation {
@@ -357,6 +381,7 @@ final class NotchViewModel {
         if isOpen { stickyHeight = max(stickyHeight, page.height) }
         Log.notch.info("Page \(self.page.rawValue, privacy: .public) → \(newPage.rawValue, privacy: .public)")
         withNotchAnimation(.page) { page = newPage }
+        lastTab[PageGroup.of(newPage)] = newPage
         env.settings.lastPage = newPage
         showingHelp = false
         syncActivePage()
@@ -405,7 +430,8 @@ final class NotchViewModel {
         // One page per gesture: trackpad swipe + drag can both fire for the same motion.
         guard Date.now.timeIntervalSince(lastStep) > 0.35 else { return }
         lastStep = .now
-        guard let i = pages.firstIndex(of: page), !pages.isEmpty else { return }
-        select(pages[(i + delta + pages.count) % pages.count])
+        let stops = groups
+        guard let i = stops.firstIndex(of: group), !stops.isEmpty else { return }
+        select(group: stops[(i + delta + stops.count) % stops.count])
     }
 }
