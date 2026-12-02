@@ -14,6 +14,15 @@
 - **Sync**: settings, pet, theme, bubbles and presets through iCloud Drive.
 - Settings → Goble Pro: trial, licence key (Lemon Squeezy or Mayar/QRIS), "Move to another Mac". The key is checked once; the signed licence is verified offline after that.
 
+**New for everyone (free)**
+- **Notifications in the notch**: other apps' notifications (WhatsApp, Slack, Mail, Reminders…) show as a glass card under the closed notch and on a new Notifications page; click one to open its app. Turn on Do Not Disturb to stop the macOS banners and get them only in the notch. Needs Full Disk Access (read-only; nothing is saved or sent). Per-app on/off in Settings → Notifications.
+- **New pet picker**: live preview with Pet · Hat · Skin tabs and one tile style.
+
+**Agent Island details**
+- Requests read in plain words ("wants to run a command · npm test", "edit a file · path"); multiple-choice questions go straight to the terminal.
+- Each session shows what it's doing right now, and each background helper agent gets its own line; "Finished" waits for the last helper.
+- The menu-bar pet glows honey while an agent works, and orange with a "!" when one is waiting for you.
+
 **Also**
 - The Agents page only joins the page dots with Pro, so the free app never shows a locked page.
 
