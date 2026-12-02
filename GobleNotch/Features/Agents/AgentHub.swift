@@ -60,7 +60,8 @@ final class AgentHub: NotchFeature {
         if !asks.isEmpty {
             return EarState(priority: .agentAsk, left: .symbol("hand.raised.fill"), right: .text("Allow?"))
         }
-        let working = sessions.filter { $0.state == .working }.count
+        // Main sessions working + their background helpers, each counted.
+        let working = sessions.filter { $0.state == .working }.count + sessions.reduce(0) { $0 + $1.helpers.count }
         if working > 0 {
             return EarState(priority: .agentWorking, left: .symbol("sparkle"), right: .text("\(working)"))
         }
@@ -174,6 +175,16 @@ final class AgentHub: NotchFeature {
             // were already running before Goble connected (they never sent SessionStart).
             let tool = json["tool_name"] as? String ?? ""
             guard !Self.terminalOnlyTools.contains(tool) else { break }
+            // Launching a helper agent (Task/Agent tool): list it now, even on Claude Code
+            // versions that don't send SubagentStart. SubagentStop removes it again.
+            if tool == "Task" || tool == "Agent" {
+                let input = json["tool_input"] as? [String: Any] ?? [:]
+                let name = input["subagent_type"] as? String ?? input["description"] as? String ?? "helper"
+                let key = json["tool_use_id"] as? String ?? UUID().uuidString
+                upsert(id, .claude, cwd: cwd, state: .working, detail: "Started \(name)")
+                update(id) { s in if !s.helpers.values.contains(name) || s.helpers[key] == nil { s.helpers[key] = name } }
+                break
+            }
             let what = Self.describe(tool: tool, input: json["tool_input"] as? [String: Any] ?? [:])
             let line = what.detail.isEmpty ? what.action : "\(what.action) · \(what.detail)"
             upsert(id, .claude, cwd: cwd, state: .working,
@@ -182,12 +193,23 @@ final class AgentHub: NotchFeature {
             let helper = json["agent_id"] as? String ?? UUID().uuidString
             let name = json["agent_type"] as? String ?? json["subagent_type"] as? String ?? "helper"
             upsert(id, .claude, cwd: cwd, state: .working, detail: "Started \(name)")
-            update(id) { $0.helpers[helper] = name }
+            update(id) { s in
+                // Already listed from the Task/Agent tool call? Swap that entry for the real id.
+                if let early = s.helpers.first(where: { $0.value == name && $0.key.hasPrefix("toolu_") })?.key {
+                    s.helpers[early] = nil
+                }
+                s.helpers[helper] = name
+            }
         case "SubagentStop":
             let helper = json["agent_id"] as? String
             var finishedAll = false
             update(id) { s in
-                if let helper { s.helpers[helper] = nil } else if let any = s.helpers.keys.first { s.helpers[any] = nil }
+                let name = json["agent_type"] as? String ?? json["subagent_type"] as? String
+                if let helper, s.helpers[helper] != nil {
+                    s.helpers[helper] = nil
+                } else if let key = s.helpers.first(where: { $0.value == name })?.key ?? s.helpers.keys.sorted().first {
+                    s.helpers[key] = nil
+                }
                 // The main turn already ended while it waited: this was the last helper.
                 if s.helpers.isEmpty && s.detail.hasPrefix("Waiting for") {
                     s.state = .done; s.detail = "Finished"; finishedAll = true

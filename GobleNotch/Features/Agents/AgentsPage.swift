@@ -24,10 +24,12 @@ struct AgentsPage: View {
         } else if hub.sessions.isEmpty {
             EmptyState(symbol: "terminal", text: "No agents yet. Start Claude Code or Codex in a terminal.")
         } else {
-            VStack(spacing: Tokens.Spacing.xs) {
-                ForEach(hub.sessions.prefix(4)) { SessionRow(session: $0) }
-                Spacer(minLength: 0)
+            ScrollView {
+                VStack(spacing: Tokens.Spacing.xs) {
+                    ForEach(hub.sessions.prefix(6)) { SessionRow(session: $0) }
+                }
             }
+            .scrollIndicators(.never)
         }
     }
 }
@@ -87,6 +89,24 @@ private struct SessionRow: View {
     let session: AgentSession
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            main
+            // Background helper agents (subagents) of this session, one line each.
+            ForEach(session.helpers.sorted { $0.value < $1.value }, id: \.key) { helper in
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.turn.down.right").font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Tokens.Color.textTertiary)
+                    Text(helper.value).font(Tokens.Typography.caption.weight(.semibold)).foregroundStyle(Tokens.Color.text)
+                    StateChip(state: .working)
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, 30)
+                .frame(height: 18)
+            }
+        }
+    }
+
+    private var main: some View {
         HStack(spacing: Tokens.Spacing.s) {
             Image(systemName: session.agent.symbol)
                 .font(.system(size: 11, weight: .semibold)).foregroundStyle(Tokens.Color.text)
