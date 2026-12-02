@@ -34,6 +34,10 @@ struct PermissionsPane: View {
                         granted: ![.notDetermined, .denied, .restricted].contains(CLLocationManager().authorizationStatus),
                         undecided: CLLocationManager().authorizationStatus == .notDetermined,
                         ask: nil, pane: "Privacy_LocationServices")
+                    row("Full Disk Access", "bell.badge",
+                        why: "Only for showing other apps' notifications in the notch (Settings → Notifications). Read-only.",
+                        granted: env.notifications.status == .running ? true : (env.settings.notificationsEnabled ? false : nil),
+                        undecided: false, ask: nil, pane: "Privacy_AllFiles")
                     row("Automation (Music, Spotify)", "music.note",
                         why: "Play/pause, skip and cover art. macOS asks the first time you press a control.",
                         granted: nil, undecided: false, ask: nil, pane: "Privacy_Automation")

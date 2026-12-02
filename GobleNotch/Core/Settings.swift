@@ -32,12 +32,13 @@ enum TodaySide: String, CaseIterable, Codable {
 
 /// Things that can take over the closed notch's ears.
 enum EarSource: String, CaseIterable, Codable, Identifiable {
-    case compression, agent, music, timer, meeting, shelf
+    case compression, agent, notification, music, timer, meeting, shelf
     var id: Self { self }
     var title: String {
         switch self {
         case .compression: "File jobs (compress, convert)"
         case .agent: "AI agents (Agent Island)"
+        case .notification: "New notifications from other apps"
         case .music: "Now playing"
         case .timer: "Focus timer"
         case .meeting: "Meeting in < 15 min"
@@ -48,6 +49,7 @@ enum EarSource: String, CaseIterable, Codable, Identifiable {
         switch p {
         case .compression: self = .compression
         case .agentAsk, .agentWorking: self = .agent
+        case .notification: self = .notification
         case .music: self = .music
         case .timer: self = .timer
         case .meeting: self = .meeting
@@ -136,6 +138,11 @@ final class AppSettings {
     /// Visual target for images (Best / Balanced / Smallest). ⌥ while dropping = Smallest.
     var compressionLevel: CompressionLevel { didSet { save(compressionLevel.rawValue, "compressionLevel") } }
 
+    // Notifications mirror (off until the user turns it on: it needs Full Disk Access)
+    var notificationsEnabled: Bool { didSet { save(notificationsEnabled, "notificationsEnabled") } }
+    /// Bundle IDs whose notifications stay out of the notch.
+    var notificationsExcluded: [String] { didSet { save(notificationsExcluded, "notificationsExcluded") } }
+
     // Clipboard
     var clipboardEnabled: Bool { didSet { save(clipboardEnabled, "clipboardEnabled") } }
     var clipboardLimit: Int { didSet { save(clipboardLimit, "clipboardLimit") } }
@@ -214,6 +221,13 @@ final class AppSettings {
             }
             d.set(true, forKey: "migratedAgentsPage")
         }
+        // Migration: Notifications page added after Today.
+        if !d.bool(forKey: "migratedNotificationsPage") {
+            if !pages.contains(.notifications) {
+                pages.insert(.notifications, at: (pages.firstIndex(of: .today).map { $0 + 1 }) ?? pages.endIndex)
+            }
+            d.set(true, forKey: "migratedNotificationsPage")
+        }
         enabledPages = pages
         lastPage = PageID(rawValue: d.string(forKey: "lastPage") ?? "") ?? .music
         glassEnabled = d.object(forKey: "glassEnabled") as? Bool ?? true
@@ -243,6 +257,8 @@ final class AppSettings {
         presets = Self.loadCodable(d, "presets") ?? CompressionPreset.builtIns
         watchFolders = Self.loadCodable(d, "watchFolders") ?? []
         syncEnabled = d.object(forKey: "syncEnabled") as? Bool ?? false
+        notificationsEnabled = d.object(forKey: "notificationsEnabled") as? Bool ?? false
+        notificationsExcluded = d.stringArray(forKey: "notificationsExcluded") ?? []
         lastFocusMinutes = d.object(forKey: "focusMinutes") as? Int ?? 25
         weatherCity = d.string(forKey: "weatherCity") ?? ""
         useFahrenheit = d.object(forKey: "useFahrenheit") as? Bool ?? (Locale.current.measurementSystem == .us)
@@ -256,6 +272,10 @@ final class AppSettings {
         if !d.bool(forKey: "migratedAgentEar") {
             if !ears.contains(.agent) { ears.insert(.agent, at: ears.firstIndex(of: .music) ?? ears.endIndex) }
             d.set(true, forKey: "migratedAgentEar")
+        }
+        if !d.bool(forKey: "migratedNotificationEar") {
+            if !ears.contains(.notification) { ears.insert(.notification, at: ears.firstIndex(of: .music) ?? ears.endIndex) }
+            d.set(true, forKey: "migratedNotificationEar")
         }
         earSources = ears
         notchHotkey = Self.loadCodable(d, "notchHotkey") ?? .openNotch

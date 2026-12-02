@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The six pages of the open notch, in swipe order (design-glass-layout.md).
 enum PageID: String, CaseIterable, Identifiable, Codable {
-    case music, today, widgets, shelf, clipboard, agents, mirror, apps, play
+    case music, today, notifications, widgets, shelf, clipboard, agents, mirror, apps, play
 
     var id: Self { self }
 
@@ -15,6 +15,7 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
         case .shelf: "Shelf"
         case .clipboard: "Clipboard"
         case .agents: "Agents"
+        case .notifications: "Notifications"
         case .mirror: "Mirror"
         case .apps: "Apps"
         case .play: "Play"
@@ -29,6 +30,7 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
         case .shelf: "tray.full"
         case .clipboard: "doc.on.clipboard"
         case .agents: "terminal"
+        case .notifications: "bell"
         case .mirror: "person.crop.square"
         case .apps: "app.badge"
         case .play: "pawprint"
@@ -44,6 +46,7 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
         case .shelf: "A temporary place to keep files while you work."
         case .clipboard: "Everything you copied recently, images included."
         case .agents: "Agent Island (Pro): Claude Code and Codex sessions, and their permission requests."
+        case .notifications: "Notifications from your other apps, in the notch instead of banners."
         case .mirror: "A quick camera and mic check before a call."
         case .apps: "Your favourite apps and Shortcuts, one click away."
         case .play: "Your desk pet and mini games."
@@ -81,6 +84,11 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
             "←/→ or 1–9 to pick, ↩ to paste into the app you were in.",
             "Copies from password managers are never saved.",
         ]
+        case .notifications: [
+            "Turn it on in Settings → Notifications (it needs Full Disk Access to read Notification Center).",
+            "Click a notification to open its app; ✕ removes it from this list.",
+            "Want no more macOS banners? Turn on Do Not Disturb: notifications still show up here.",
+        ]
         case .agents: [
             "Turn it on in Settings → Agent Island; it connects Claude Code and Codex for you.",
             "When an agent asks to run something, Allow or Deny it right here.",
@@ -117,7 +125,7 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
 /// Ear priority when the notch is closed:
 /// compression > agent asking > music > agent working > focus timer > meeting < 15 min > shelf > idle.
 enum EarPriority: Int, Comparable {
-    case idle = 0, shelf, meeting, timer, agentWorking, music, agentAsk, compression
+    case idle = 0, shelf, meeting, timer, agentWorking, music, notification, agentAsk, compression
     static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
 }
 

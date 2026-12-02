@@ -36,6 +36,7 @@ targets:
       - sdk: Vision.framework
       - sdk: CoreLocation.framework
       - sdk: ServiceManagement.framework
+      - sdk: libsqlite3.tbd
     settings:
       base:
         PRODUCT_NAME: "Goble Notch"

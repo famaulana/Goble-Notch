@@ -8,7 +8,7 @@ struct SettingsView: View {
     @State private var section: Section = .general
 
     enum Section: String, CaseIterable, Identifiable {
-        case general, pro, pages, look, ears, widgets, shake, files, automations, agents, clipboard, shortcuts, menuBar, permissions
+        case general, pro, pages, look, ears, widgets, notifications, shake, files, automations, agents, clipboard, shortcuts, menuBar, permissions
         var id: Self { self }
         var title: String {
             switch self {
@@ -16,6 +16,7 @@ struct SettingsView: View {
             case .pro: "Goble Pro"
             case .automations: "Automations"
             case .agents: "Agent Island"
+            case .notifications: "Notifications"
             case .pages: "Pages"
             case .look: "Look & Motion"
             case .ears: "Live Activities"
@@ -34,6 +35,7 @@ struct SettingsView: View {
             case .pro: "sparkles"
             case .automations: "wand.and.stars"
             case .agents: "terminal"
+            case .notifications: "bell.badge"
             case .pages: "rectangle.split.3x1"
             case .look: "paintbrush"
             case .ears: "capsule.tophalf.filled"
@@ -61,6 +63,7 @@ struct SettingsView: View {
                 case .pro: ProPane()
                 case .automations: AutomationsPane()
                 case .agents: AgentsPane()
+                case .notifications: NotificationsPane()
                 case .pages: PagesPane()
                 case .look: LookPane()
                 case .ears: EarsPane()

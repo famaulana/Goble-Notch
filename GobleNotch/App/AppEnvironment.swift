@@ -41,6 +41,7 @@ final class AppEnvironment {
     let agents: AgentHub
     let automations = AutomationCenter()
     let sync = SyncService()
+    let notifications = NotificationMirror()
 
     /// Toasts shown under the notch ("Saved 12.4 MB").
     private(set) var toast: String?
@@ -68,12 +69,13 @@ final class AppEnvironment {
         agents.env = self
         automations.env = self
         sync.env = self
+        notifications.env = self
         settings.isPro = { [weak self] in self?.pro.isPro ?? false }
         settings.isSupporter = { [weak self] in self?.pro.isSupporter ?? false }
     }
 
     private var allFeatures: [NotchFeature] {
-        [shelf, compression, music, calendar, widgets, mirror, apps, play, menuBar, clipboard, focus, agents]
+        [shelf, compression, music, calendar, widgets, mirror, apps, play, menuBar, clipboard, focus, agents, notifications]
     }
 
     func start() {
@@ -109,6 +111,7 @@ final class AppEnvironment {
         case .shelf: shelf
         case .clipboard: clipboard
         case .agents: agents
+        case .notifications: notifications
         case .mirror: mirror
         case .apps: apps
         case .play: play

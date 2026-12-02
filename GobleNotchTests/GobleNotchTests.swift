@@ -223,3 +223,22 @@ final class AgentDescribeTests: XCTestCase {
         XCTAssertEqual(AgentHub.describe(tool: "mcp__github__create_issue", input: [:]).action, "use create issue (github)")
     }
 }
+
+final class NotificationMirrorTests: XCTestCase {
+    func testParsesNotificationCenterRecord() throws {
+        let record: [String: Any] = ["app": "com.tinyspeck.slackmacgap",
+                                     "req": ["titl": "Dina", "subt": "#design", "body": "New mockups are up"]]
+        let data = try PropertyListSerialization.data(fromPropertyList: record, format: .binary, options: 0)
+        let n = NotificationMirror.parse(id: 7, bundle: "", data: data, date: .now)
+        XCTAssertEqual(n.id, 7)
+        XCTAssertEqual(n.bundleID, "com.tinyspeck.slackmacgap")
+        XCTAssertEqual(n.title, "Dina")
+        XCTAssertEqual(n.subtitle, "#design")
+        XCTAssertEqual(n.body, "New mockups are up")
+    }
+
+    func testUnreadableDatabaseIsReportedAsNoAccess() {
+        XCTAssertNil(NotificationMirror.maxRecordID(at: "/nonexistent/db"))
+        XCTAssertTrue(NotificationMirror.records(at: "/nonexistent/db", after: 0).isEmpty)
+    }
+}
