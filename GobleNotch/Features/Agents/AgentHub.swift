@@ -17,6 +17,8 @@ struct AgentSession: Identifiable, Equatable {
     var state: State
     var detail: String
     var updated: Date
+    /// Background helper agents (subagents) still running: id → name.
+    var helpers: [String: String] = [:]
 
     var project: String {
         if cwd.isEmpty { return agent.title }
@@ -92,6 +94,8 @@ final class AgentHub: NotchFeature {
             }
             self.server = server
             server.start()
+            // Hooks written by an older Goble miss newer events: refresh them (ours only).
+            if AgentHooks.claudeConnected && !AgentHooks.claudeUpToDate { try? AgentHooks.connectClaude() }
         } else if !want, let server {
             server.stop()
             self.server = nil
@@ -160,13 +164,47 @@ final class AgentHub: NotchFeature {
             upsert(id, .claude, cwd: cwd, state: .working, detail: String(prompt.prefix(120)))
         case "Notification":
             let type = json["notification_type"] as? String ?? ""
-            if type == "idle_prompt" || type == "agent_needs_input" || type == "elicitation_dialog" {
+            let busy = sessions.first(where: { $0.id == id }).map { !$0.helpers.isEmpty } ?? false
+            if !busy && (type == "idle_prompt" || type == "agent_needs_input" || type == "elicitation_dialog") {
                 upsert(id, .claude, cwd: cwd, state: .needsYou, detail: json["message"] as? String ?? "Waiting for you")
                 chime("Tink")
             }
+        case "PreToolUse":
+            // Keeps the row live ("Running a command · npm test"), and picks up sessions that
+            // were already running before Goble connected (they never sent SessionStart).
+            let tool = json["tool_name"] as? String ?? ""
+            guard !Self.terminalOnlyTools.contains(tool) else { break }
+            let what = Self.describe(tool: tool, input: json["tool_input"] as? [String: Any] ?? [:])
+            let line = what.detail.isEmpty ? what.action : "\(what.action) · \(what.detail)"
+            upsert(id, .claude, cwd: cwd, state: .working,
+                   detail: String(line.prefix(1).uppercased() + line.dropFirst().prefix(140)))
+        case "SubagentStart":
+            let helper = json["agent_id"] as? String ?? UUID().uuidString
+            let name = json["agent_type"] as? String ?? json["subagent_type"] as? String ?? "helper"
+            upsert(id, .claude, cwd: cwd, state: .working, detail: "Started \(name)")
+            update(id) { $0.helpers[helper] = name }
+        case "SubagentStop":
+            let helper = json["agent_id"] as? String
+            var finishedAll = false
+            update(id) { s in
+                if let helper { s.helpers[helper] = nil } else if let any = s.helpers.keys.first { s.helpers[any] = nil }
+                // The main turn already ended while it waited: this was the last helper.
+                if s.helpers.isEmpty && s.detail.hasPrefix("Waiting for") {
+                    s.state = .done; s.detail = "Finished"; finishedAll = true
+                }
+            }
+            if finishedAll { finished(id) }
         case "Stop":
-            upsert(id, .claude, cwd: cwd, state: .done, detail: "Finished")
-            finished(id)
+            // The main turn can end while background helpers keep working (Claude Code shows
+            // "Waiting for 1 background agent"): stay "Working" until the last one stops.
+            if let s = sessions.first(where: { $0.id == id }), !s.helpers.isEmpty {
+                let names = Set(s.helpers.values).sorted().joined(separator: ", ")
+                upsert(id, .claude, cwd: cwd, state: .working,
+                       detail: "Waiting for \(s.helpers.count) background agent\(s.helpers.count == 1 ? "" : "s") · \(names)")
+            } else {
+                upsert(id, .claude, cwd: cwd, state: .done, detail: "Finished")
+                finished(id)
+            }
         case "SessionEnd":
             sessions.removeAll { $0.id == id }
         case "PermissionRequest":

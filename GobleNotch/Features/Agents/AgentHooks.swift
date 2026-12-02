@@ -18,7 +18,8 @@ enum AgentHooks {
     static var codexConfigURL: URL { home.appendingPathComponent(".codex/config.toml") }
 
     /// Claude Code events Goble listens to.
-    static let claudeEvents = ["SessionStart", "UserPromptSubmit", "PermissionRequest", "Notification", "Stop", "SessionEnd"]
+    static let claudeEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PermissionRequest", "Notification",
+                               "SubagentStart", "SubagentStop", "Stop", "SessionEnd"]
 
     // MARK: Script
 
@@ -60,6 +61,13 @@ enum AgentHooks {
     static var claudeConnected: Bool {
         guard let text = try? String(contentsOf: claudeSettingsURL, encoding: .utf8) else { return false }
         return text.contains(marker)
+    }
+
+    /// Connected, and every event Goble listens to is in the file.
+    static var claudeUpToDate: Bool {
+        guard let text = try? String(contentsOf: claudeSettingsURL, encoding: .utf8) else { return false }
+        // Each of our commands ends with `… claude <Event>"` in the JSON.
+        return claudeEvents.allSatisfy { text.contains(" claude \($0)\"") }
     }
 
     static func connectClaude() throws {
