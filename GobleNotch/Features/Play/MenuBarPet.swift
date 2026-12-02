@@ -105,6 +105,32 @@ final class MenuBarPetBrain {
         }
     }
 
+    // MARK: Agent Island (Pro): glow while an agent works, "!" when one needs you
+
+    private var spriteRect: CGRect {
+        CGRect(x: (x.isNaN ? 0 : x).rounded(), y: 0, width: spriteW, height: size)
+    }
+
+    func drawAgentGlow(_ gc: inout GraphicsContext, size sz: CGSize, signal: PetAgentSignal) {
+        guard signal != .none, !x.isNaN else { return }
+        let r = spriteRect.offsetBy(dx: 0, dy: sz.height - size)
+        let color: Color = signal == .asking ? Tokens.Color.meetingDot : ProBadge.honey
+        let center = CGPoint(x: r.midX, y: r.midY)
+        let radius = max(r.width, r.height) * 0.85
+        gc.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius * 0.7,
+                                        width: radius * 2, height: radius * 1.4)),
+                with: .radialGradient(Gradient(colors: [color.opacity(0.45), color.opacity(0)]),
+                                      center: center, startRadius: 0, endRadius: radius))
+    }
+
+    func drawAgentBadge(_ gc: inout GraphicsContext, size sz: CGSize, signal: PetAgentSignal) {
+        guard signal == .asking, !x.isNaN else { return }
+        let r = spriteRect.offsetBy(dx: 0, dy: sz.height - size)
+        let mark = Text("!").font(.system(size: 9, weight: .black, design: .rounded))
+            .foregroundColor(Tokens.Color.meetingDot)
+        gc.draw(mark, at: CGPoint(x: min(r.maxX + 2, sz.width - 3), y: r.minY + 3))
+    }
+
     func draw(_ gc: inout GraphicsContext, size sz: CGSize, look: PetLook, date: Date) {
         if x.isNaN { x = max(0, sz.width - spriteW) }   // first frame: rest next to the notch
         let t = date.timeIntervalSinceReferenceDate
@@ -138,11 +164,16 @@ final class MenuBarPetBrain {
     }
 }
 
+/// What Agent Island wants the pet to show (Goble Pro). Drawn as a still overlay, so it
+/// costs nothing while the pet naps.
+enum PetAgentSignal: Equatable { case none, working, asking }
+
 /// The view: a TimelineView that runs only while the brain is active.
 struct MenuBarPetView: View {
     let brain: MenuBarPetBrain
     let look: PetLook
     let live: Bool
+    var agent: PetAgentSignal = .none
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -150,10 +181,13 @@ struct MenuBarPetView: View {
         TimelineView(.animation(minimumInterval: 1 / 12, paused: !running)) { ctx in
             Canvas { gc, size in
                 if running { brain.step(ctx.date, width: size.width, live: live) }
+                brain.drawAgentGlow(&gc, size: size, signal: agent)
                 brain.draw(&gc, size: size, look: look, date: ctx.date)
+                brain.drawAgentBadge(&gc, size: size, signal: agent)
             }
         }
         .onChange(of: live) { _, isLive in if isLive { brain.wake() } }
+        .onChange(of: agent) { _, s in if s == .asking { brain.pat() } }   // a happy hop to get your attention
         .accessibilityLabel("\(look.species.title), click to pet")
     }
 }

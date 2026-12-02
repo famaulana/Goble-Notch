@@ -40,6 +40,14 @@ struct NotchRootView: View {
         }
     }
 
+    /// Agent Island (Pro) shown on the menu-bar pet: honey glow while an agent works,
+    /// orange glow + "!" when one is waiting for your answer.
+    private var agentSignal: PetAgentSignal {
+        guard env.pro.has(.agents), env.agents.running else { return .none }
+        if !env.agents.asks.isEmpty { return .asking }
+        return env.agents.sessions.contains { $0.state == .working } ? .working : .none
+    }
+
     /// Smoked glass darkness + theme tint from Settings → Look (themes other than Smoke are Pro).
     private var smokedTint: Color {
         env.settings.effectiveGlassTheme.tint.opacity(env.settings.glassTint)
@@ -125,7 +133,7 @@ struct NotchRootView: View {
             // Only things that are actively happening make the pet wander (not "files on the shelf").
             let live = env.currentEar.priority >= .timer
             let h = PetSpriteView.height(for: Tokens.Pet.menuBarSize)
-            MenuBarPetView(brain: model.petBrain, look: env.settings.petLook, live: live)
+            MenuBarPetView(brain: model.petBrain, look: env.settings.petLook, live: live, agent: agentSignal)
                 .frame(width: Tokens.Pet.walkWidth, height: h)
                 .contentShape(Rectangle())
                 .onTapGesture { model.petTapped() }

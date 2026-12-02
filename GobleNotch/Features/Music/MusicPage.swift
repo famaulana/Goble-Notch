@@ -37,7 +37,7 @@ struct MusicPage: View {
                         if env.pro.has(.lyrics) {
                             LyricsView(np: np, lyrics: env.lyrics)
                                 .frame(height: 62)
-                                .task(id: np.title + np.artist) { await env.lyrics.load(for: np) }
+                                .task(id: np.title + np.artist) { env.lyrics.load(for: np) }
                         } else {
                             ProLockedView(feature: .lyrics, compact: true).frame(height: 62)
                         }

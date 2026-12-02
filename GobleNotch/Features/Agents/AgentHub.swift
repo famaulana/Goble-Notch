@@ -195,7 +195,8 @@ final class AgentHub: NotchFeature {
             self.answerInTerminal(ask)
         }
         return await withCheckedContinuation { continuation in
-            waiting[ask.id] = continuation
+            // The body runs synchronously on the caller (the main actor); say so for older compilers.
+            MainActor.assumeIsolated { self.waiting[ask.id] = continuation }
         }
     }
 
