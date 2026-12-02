@@ -23,6 +23,17 @@ enum PetHat: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// Fits under a picker tile.
+    var shortTitle: String {
+        switch self {
+        case .noHat: "None"
+        case .party: "Party"
+        case .santa: "Santa"
+        case .grad: "Grad"
+        default: title
+        }
+    }
+
     /// Seasonal label shown in the picker (all hats stay available all year).
     var season: String? {
         switch self {
@@ -59,6 +70,15 @@ enum PetSkin: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .plain: "Your colour"
         case .gold: "Golden (Supporter)"
+        case .ghost: "Ghost"
+        case .midnight: "Starry"
+        }
+    }
+
+    var shortTitle: String {
+        switch self {
+        case .plain: "Classic"
+        case .gold: "Golden"
         case .ghost: "Ghost"
         case .midnight: "Starry"
         }

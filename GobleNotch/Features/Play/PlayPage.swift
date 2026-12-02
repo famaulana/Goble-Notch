@@ -152,39 +152,78 @@ final class RunnerGame {
     }
 }
 
-/// Species grid (live mini previews) + colour palette + any colour.
+/// Pet customisation: a live preview on top, then one tab at a time (Pet · Hat · Skin),
+/// every choice the same tile so the grid lines up. Hats and skins are Pip Wardrobe (Pro).
 struct PetPicker: View {
     @Bindable var settings: AppSettings
     @Environment(AppEnvironment.self) private var env
+    @State private var tab: Tab = .pet
+
+    enum Tab: String, CaseIterable, Identifiable {
+        case pet = "Pet", hat = "Hat", skin = "Skin"
+        var id: Self { self }
+    }
+
+    private static let columns = Array(repeating: GridItem(.fixed(PickerTileSize.width), spacing: Tokens.Spacing.s), count: 4)
+    private var pro: Bool { env.pro.has(.wardrobe) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            SectionLabel(text: "Pet")
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(64), spacing: Tokens.Spacing.s), count: 3),
-                      spacing: Tokens.Spacing.s) {
+            header
+            Group {
+                switch tab {
+                case .pet: petTab
+                case .hat: hatTab
+                case .skin: skinTab
+                }
+            }
+            .frame(height: 244, alignment: .top)         // same height on every tab: no jumping
+        }
+        .padding(Tokens.Spacing.l)
+        .frame(width: 4 * PickerTileSize.width + 3 * Tokens.Spacing.s + 2 * Tokens.Spacing.l)
+    }
+
+    // MARK: Header: your pet as it looks now + tabs
+
+    private var header: some View {
+        HStack(spacing: Tokens.Spacing.m) {
+            PetSpriteView(state: .idle, size: 30, look: currentLook, animated: false)
+                .frame(width: 56, height: 46)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Tokens.Color.cardFill))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(settings.petSpecies.title).font(Tokens.Typography.title).foregroundStyle(Tokens.Color.text)
+                Picker("", selection: $tab) {
+                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented).labelsHidden().controlSize(.small)
+            }
+        }
+    }
+
+    /// Preview shows the hat and skin you picked even before Pro, so you can see them.
+    private var currentLook: PetLook {
+        PetLook(species: settings.petSpecies, color: Color(hex: settings.petColorHex),
+                hat: settings.petHat, skin: settings.petSkin)
+    }
+
+    // MARK: Tabs
+
+    private var petTab: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Tokens.Spacing.s) {
                 ForEach(PetSpecies.allCases) { species in
-                    Button { settings.petSpecies = species } label: {
-                        VStack(spacing: Tokens.Spacing.xs) {
-                            PetSpriteView(state: .idle, size: 20,
-                                          look: PetLook(species: species, color: settings.petLook.color),
-                                          animated: false)
-                            Text(species.title).font(Tokens.Typography.caption)
-                        }
-                        .frame(width: 64, height: 66)
-                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(settings.petSpecies == species ? Tokens.Color.accentBlue.opacity(0.25) : Tokens.Color.cardFill))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(settings.petSpecies == species ? Tokens.Color.accentBlue : .clear, lineWidth: 1.5))
+                    PickerTile(title: species.title, selected: settings.petSpecies == species) {
+                        settings.petSpecies = species
+                    } preview: {
+                        PetSpriteView(state: .idle, size: 20, look: speciesLook(species), animated: false)
                     }
-                    .buttonStyle(PressScaleStyle())
-                    .accessibilityAddTraits(settings.petSpecies == species ? .isSelected : [])
                 }
             }
             SectionLabel(text: "Colour")
             HStack(spacing: Tokens.Spacing.s) {
                 ForEach(PetLook.palette, id: \.hex) { swatch in
                     Button { settings.petColorHex = swatch.hex } label: {
-                        Circle().fill(Color(hex: swatch.hex)).frame(width: 20, height: 20)
+                        Circle().fill(Color(hex: swatch.hex)).frame(width: 18, height: 18)
                             .overlay(Circle().strokeBorder(.white, lineWidth: settings.petColorHex == swatch.hex ? 2 : 0))
                     }
                     .buttonStyle(PressScaleStyle())
@@ -196,65 +235,96 @@ struct PetPicker: View {
                     .labelsHidden()
                     .accessibilityLabel("Custom colour")
             }
-            Wardrobe(settings: settings, pro: env.pro.has(.wardrobe), supporter: env.pro.isSupporter) { env.openSettings(.pro) }
         }
-        .padding(Tokens.Spacing.l)
     }
-}
 
-/// Pip Wardrobe (Goble Pro): hats and skins, previewed on the current pet.
-private struct Wardrobe: View {
-    @Bindable var settings: AppSettings
-    let pro: Bool
-    let supporter: Bool
-    let showPro: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
-            HStack(spacing: 6) {
-                SectionLabel(text: "Wardrobe")
-                if !pro { ProBadge() }
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: Tokens.Spacing.xs), count: 5),
-                      spacing: Tokens.Spacing.xs) {
+    private var hatTab: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Tokens.Spacing.s) {
                 ForEach(PetHat.allCases) { hat in
-                    tile(selected: settings.petHat == hat, help: hat.season.map { "\(hat.title) · \($0)" } ?? hat.title) {
-                        settings.petHat = hat
+                    PickerTile(title: hat.shortTitle, selected: settings.petHat == hat, dimmed: !pro,
+                               help: hat.season.map { "\(hat.title) · \($0)" } ?? hat.title) {
+                        if pro { settings.petHat = hat } else { showPro() }
                     } preview: {
-                        PetSpriteView(state: .idle, size: 18, look: preview(hat: hat, skin: settings.petSkin), animated: false)
+                        PetSpriteView(state: .idle, size: 20, look: look(hat: hat, skin: settings.petSkin), animated: false)
                     }
                 }
             }
-            HStack(spacing: Tokens.Spacing.xs) {
+            if !pro { proNote }
+        }
+    }
+
+    private var skinTab: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Tokens.Spacing.s) {
                 ForEach(PetSkin.allCases) { skin in
-                    let allowed = skin != .gold || supporter
-                    tile(selected: settings.petSkin == skin, help: skin.title) {
+                    let allowed = pro && (skin != .gold || env.pro.isSupporter)
+                    PickerTile(title: skin.shortTitle, selected: settings.petSkin == skin, dimmed: !allowed,
+                               help: skin.title) {
                         if allowed { settings.petSkin = skin } else { showPro() }
                     } preview: {
-                        PetSpriteView(state: .idle, size: 18, look: preview(hat: .noHat, skin: skin), animated: false)
+                        PetSpriteView(state: .idle, size: 20, look: look(hat: settings.petHat, skin: skin), animated: false)
                     }
                 }
             }
+            Text("Golden is a thank-you for Supporters.").font(Tokens.Typography.caption)
+                .foregroundStyle(Tokens.Color.textTertiary)
+            if !pro { proNote }
         }
     }
 
-    private func preview(hat: PetHat, skin: PetSkin) -> PetLook {
+    private var proNote: some View {
+        HStack(spacing: Tokens.Spacing.s) {
+            ProBadge()
+            Text("Hats and skins come with Goble Pro.").font(Tokens.Typography.caption)
+                .foregroundStyle(Tokens.Color.textSecondary)
+            Spacer(minLength: 0)
+            ProActionButton()
+        }
+    }
+
+    // MARK: Helpers
+
+    private func speciesLook(_ species: PetSpecies) -> PetLook {
+        PetLook(species: species, color: Color(hex: settings.petColorHex))
+    }
+
+    private func look(hat: PetHat, skin: PetSkin) -> PetLook {
         PetLook(species: settings.petSpecies, color: Color(hex: settings.petColorHex), hat: hat, skin: skin)
     }
 
-    private func tile<P: View>(selected: Bool, help: String, choose: @escaping () -> Void,
-                               @ViewBuilder preview: () -> P) -> some View {
-        Button { pro ? choose() : showPro() } label: {
-            preview()
-                .frame(width: 44, height: 40)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(selected && pro ? Tokens.Color.accentBlue.opacity(0.25) : Tokens.Color.cardFill))
-                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .strokeBorder(selected && pro ? Tokens.Color.accentBlue : .clear, lineWidth: 1.5))
-                .opacity(pro ? 1 : 0.6)
+    private func showPro() { env.openSettings(.pro) }
+}
+
+/// One choice in the pet picker: preview on top, a short name under it, blue ring when chosen.
+private enum PickerTileSize { static let width: CGFloat = 72 }
+
+private struct PickerTile<Preview: View>: View {
+
+    let title: String
+    let selected: Bool
+    var dimmed = false
+    var help: String? = nil
+    let action: () -> Void
+    @ViewBuilder var preview: Preview
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                preview.frame(height: 30)
+                Text(title).font(Tokens.Typography.caption).foregroundStyle(Tokens.Color.text)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(width: PickerTileSize.width, height: 60)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(selected ? Tokens.Color.accentBlue.opacity(0.25) : Tokens.Color.cardFill))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(selected ? Tokens.Color.accentBlue : .clear, lineWidth: 1.5))
+            .opacity(dimmed ? 0.55 : 1)
         }
         .buttonStyle(PressScaleStyle())
-        .help(help)
-        .accessibilityLabel(help)
+        .help(help ?? title)
+        .accessibilityLabel(help ?? title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
