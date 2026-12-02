@@ -7,7 +7,8 @@ import UniformTypeIdentifiers
 struct CompressFilesIntent: AppIntent {
     static let title: LocalizedStringResource = "Compress Files with Goble Notch"
 
-    @Parameter(title: "Files", supportedContentTypes: [.image, .movie, .pdf])
+    // `supportedContentTypes:` needs macOS 15; images, videos and PDFs are checked in perform().
+    @Parameter(title: "Files")
     var files: [IntentFile]
 
     /// One of your Goble presets, like “Under 10 MB”. Empty = the normal Compress.
@@ -36,6 +37,8 @@ struct CompressFilesIntent: AppIntent {
                 url = FileManager.default.temporaryDirectory.appendingPathComponent(file.filename)
                 try file.data.write(to: url)
             }
+            let kind = FileActionCatalog.kind(of: url)
+            guard kind == .image || kind == .video || kind == .pdf else { continue }   // other files: skipped
             let action: FileAction = preset.map(FileAction.preset) ?? .compress
             let output = try await FileActionRunner.perform(action, url: url, settings: settings, service: service,
                                                             progress: { _ in })
@@ -53,12 +56,5 @@ struct CompressFilesIntent: AppIntent {
     }
 }
 
-/// Makes the action show up in Shortcuts and Spotlight without setup.
-struct GobleShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: CompressFilesIntent(),
-                    phrases: ["Compress files with \(.applicationName)"],
-                    shortTitle: "Compress Files",
-                    systemImageName: "arrow.down.right.and.arrow.up.left")
-    }
-}
+// No AppShortcutsProvider: the action appears in the Shortcuts app on its own, and the
+// provider requires a phrase-only shortcut that this file-taking action can't offer.
