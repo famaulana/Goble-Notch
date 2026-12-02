@@ -128,7 +128,7 @@ extension PixelPet {
             var path = Path()
             var placed = 0
             for (y, row) in rows.enumerated().reversed() where placed < 2 && y % 3 == 1 {
-                if let x = row.enumerated().last(where: { $0.element == "B" })?.offset {
+                if let x = Array(row).lastIndex(of: "B") {
                     path.addRect(CGRect(x: x - 1, y: y, width: 1, height: 1))
                     placed += 1
                 }
