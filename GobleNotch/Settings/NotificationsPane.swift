@@ -19,11 +19,14 @@ struct NotificationsPane: View {
                 case .needsAccess:
                     VStack(alignment: .leading, spacing: 6) {
                         Label("Needs Full Disk Access", systemImage: "lock.shield").foregroundStyle(.orange)
-                        Text("macOS keeps notifications in a protected place. In System Settings → Privacy & Security → Full Disk Access, turn on Goble Notch, then come back and press Check again.")
+                        Text("macOS keeps notifications in a protected place. Open Full Disk Access, press + (or drag Goble Notch from the Finder window into the list), turn it on, then come back and press Check again.")
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         HStack {
                             Button("Open Full Disk Access…") {
                                 open("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
+                            }
+                            Button("Show Goble Notch in Finder") {
+                                NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
                             }
                             Button("Check again") { mirror.reconcile() }
                         }
