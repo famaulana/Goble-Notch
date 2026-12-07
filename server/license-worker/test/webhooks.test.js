@@ -255,3 +255,15 @@ test("Mayar reconciliation: admin/issue with ref mayar:<tx> + a late webhook →
     fm.restore();
   }
 });
+
+test("mayar webhook: X-Callback-Token required when MAYAR_CALLBACK_TOKEN is set", async () => {
+  const { env } = makeEnv({ MAYAR_CALLBACK_TOKEN: "cb-token-abc" });
+  const url = `/webhook/mayar?token=${env.MAYAR_WEBHOOK_TOKEN}`;
+  const body = { event: "testing", data: { id: "1" } };
+  assert.equal((await call(env, url, { body })).status, 401);
+  assert.equal((await call(env, url, { body, headers: { "X-Callback-Token": "wrong" } })).status, 401);
+  const ok = await call(env, url, { body, headers: { "X-Callback-Token": "cb-token-abc" } });
+  assert.equal(ok.status, 200);
+  // URL token still required too.
+  assert.equal((await call(env, "/webhook/mayar?token=nope", { body, headers: { "X-Callback-Token": "cb-token-abc" } })).status, 401);
+});

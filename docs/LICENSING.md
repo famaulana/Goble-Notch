@@ -121,6 +121,7 @@ npx wrangler secret put MAYAR_API_KEY           # Mayar → Integration → API 
 npx wrangler secret put MAYAR_WEBHOOK_TOKEN     # random: openssl rand -hex 24
 npx wrangler secret put RESEND_API_KEY          # Resend → API Keys (sending access, famaulana.com)
 npx wrangler secret put ADMIN_TOKEN             # random: openssl rand -hex 32
+npx wrangler secret put MAYAR_CALLBACK_TOKEN    # Mayar → webhook settings → callback/webhook token (sent as X-Callback-Token)
 npx wrangler secret put PROXY_SECRET            # random: openssl rand -hex 32, same as the VPS nginx (server/proxy/)
 ```
 Add `--env staging` for staging. For `wrangler dev`, put the same names in
@@ -240,6 +241,12 @@ curl -X POST $W/admin/issue    -H "$A" -H "$J" \
 npx wrangler d1 execute goble-license --remote \
   --command "SELECT provider, plan, status, COUNT(*) FROM licenses GROUP BY 1,2,3"
 ```
+
+## Confirmed with the Mayar sandbox (2026-12-07)
+
+- Webhook: `POST` JSON `{event, data:{id, status:"SUCCESS", customerEmail, customerName, productId, productName, amount, …}}`,
+  header `X-Callback-Token` (per-merchant token; checked when `MAYAR_CALLBACK_TOKEN` is set).
+  `parseMayarTransaction` reads this shape as is. Still to confirm: the transaction lookup API reply.
 
 ## Unconfirmed (check before launch)
 

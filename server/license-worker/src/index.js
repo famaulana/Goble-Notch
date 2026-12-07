@@ -455,15 +455,26 @@ async function lemonWebhook(request, env) {
 
 async function mayarWebhook(request, env, url) {
   const token = url.searchParams.get("token") || "";
-  if (!env.MAYAR_WEBHOOK_TOKEN || !(await safeEqual(token, env.MAYAR_WEBHOOK_TOKEN))) return fail("unauthorized");
+  // Our URL token, plus Mayar's own X-Callback-Token header (per-merchant, shown in Mayar's webhook
+  // settings) when MAYAR_CALLBACK_TOKEN is set.
+  const callback = request.headers.get("X-Callback-Token") || "";
+  const tokenOK =
+    !!env.MAYAR_WEBHOOK_TOKEN &&
+    (await safeEqual(token, env.MAYAR_WEBHOOK_TOKEN)) &&
+    (!env.MAYAR_CALLBACK_TOKEN || (await safeEqual(callback, env.MAYAR_CALLBACK_TOKEN)));
+  const raw = await request.text().catch(() => "");
+  // Staging only (LOG_WEBHOOK_BODIES = "true"): record every call, before any check.
+  if (env.LOG_WEBHOOK_BODIES === "true") {
+    const headers = Object.fromEntries([...request.headers].filter(([k]) => !/^(cf-|x-forwarded|x-real|cookie|authorization)/i.test(k)));
+    await debugLog(env, `mayar.webhook token=${token ? (tokenOK ? "ok" : "WRONG") : "MISSING"} ${request.method}`, JSON.stringify({ headers, raw: raw.slice(0, 8000) }));
+  }
+  if (!tokenOK) return fail("unauthorized");
   let body;
   try {
-    body = await request.json();
+    body = JSON.parse(raw);
   } catch {
     return fail("bad_request");
   }
-  // Staging only (LOG_WEBHOOK_BODIES = "true"): shows Mayar's real payload in `wrangler tail`.
-  if (env.LOG_WEBHOOK_BODIES === "true") await debugLog(env, "mayar.webhook", JSON.stringify(body));
   const event = String(body?.event ?? body?.type ?? "");
   if (event !== "payment.received") return json({ ok: true, ignored: event || "no event" });
   const hinted = parseMayarTransaction(body);
