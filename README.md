@@ -277,7 +277,7 @@ Activation checks your key once; the signed licence is then verified on your Mac
 
 | Section | What you can change |
 |---|---|
-| **General** | Launch at login, open on hover + delay, which page opens first, displays (built-in / main / all, virtual notch on screens without one), haptics, **updates**, **live CPU & memory readout** |
+| **General** | Launch at login, open on hover + delay, which page opens first, displays (built-in / main / all, virtual notch on screens without one), hide in full screen, haptics, **updates**, **live CPU & memory readout** |
 | **Goble Pro** | Trial, licence key, Buy Pro / Become a Supporter, what's included, sync between Macs |
 | **Pages** | Show or hide pages, listed by swipe stop |
 | **Look & Motion** | Glass darkness and theme, how lively the motion is (or off), your pet, colour and wardrobe |

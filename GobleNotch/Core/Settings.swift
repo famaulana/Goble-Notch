@@ -97,6 +97,8 @@ final class AppSettings {
     var displayMode: DisplayMode { didSet { save(displayMode.rawValue, "displayMode") } }
     var nonNotchStyle: NonNotchStyle { didSet { save(nonNotchStyle.rawValue, "nonNotchStyle") } }
     var openOnHover: Bool { didSet { save(openOnHover, "openOnHover") } }
+    /// Hide the notch on a display while an app is full screen there (movies, games, slides).
+    var hideInFullScreen: Bool { didSet { save(hideInFullScreen, "hideInFullScreen") } }
     var hoverDelay: Double { didSet { save(hoverDelay, "hoverDelay") } }
     var enabledPages: [PageID] { didSet { save(enabledPages.map(\.rawValue), "enabledPages") } }
     var lastPage: PageID { didSet { save(lastPage.rawValue, "lastPage") } }
@@ -200,6 +202,7 @@ final class AppSettings {
         displayMode = DisplayMode(rawValue: d.string(forKey: "displayMode") ?? "") ?? .builtInOnly
         nonNotchStyle = NonNotchStyle(rawValue: d.string(forKey: "nonNotchStyle") ?? "") ?? .virtualPill
         openOnHover = d.object(forKey: "openOnHover") as? Bool ?? true
+        hideInFullScreen = d.object(forKey: "hideInFullScreen") as? Bool ?? true
         hoverDelay = d.object(forKey: "hoverDelay") as? Double ?? 0.2   // dwell before opening (accidental-hover guard)
         var pages = (d.stringArray(forKey: "enabledPages")?.compactMap(PageID.init)) ?? PageID.allCases
         // Migration: Widgets page added after Today.
@@ -296,7 +299,7 @@ final class AppSettings {
 
     /// Restore every setting to its default (keeps the shelf, clipboard and notes).
     func resetAll() {
-        for key in ["displayMode", "nonNotchStyle", "openOnHover", "hoverDelay", "enabledPages", "openPageMode", "showHints",
+        for key in ["displayMode", "nonNotchStyle", "openOnHover", "hideInFullScreen", "hoverDelay", "enabledPages", "openPageMode", "showHints",
                     "seenHelp", "glassEnabled", "deferGlass", "haptics", "motionLevel", "glassTint", "earSources",
                     "notchHotkey", "clipboardHotkey", "shakeEnabled", "shakeSensitivity", "shakeExcluded",
                     "disabledShakeActions", "compressionLevel", "jpegQuality", "aggressiveQuality", "maxImageDimension", "clipboardEnabled",
@@ -307,6 +310,7 @@ final class AppSettings {
         }
         let fresh = AppSettings()
         displayMode = fresh.displayMode; nonNotchStyle = fresh.nonNotchStyle; openOnHover = fresh.openOnHover
+        hideInFullScreen = fresh.hideInFullScreen
         hoverDelay = fresh.hoverDelay; enabledPages = PageID.allCases; openPageMode = fresh.openPageMode
         showHints = fresh.showHints; seenHelp = []; glassEnabled = fresh.glassEnabled
         deferGlassUntilSettled = fresh.deferGlassUntilSettled; hapticsEnabled = fresh.hapticsEnabled

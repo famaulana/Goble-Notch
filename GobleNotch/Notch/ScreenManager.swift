@@ -7,6 +7,9 @@ final class ScreenManager {
     private let env: AppEnvironment
     private var controllers: [CGDirectDisplayID: NotchWindowController] = [:]
     private var observer: NSObjectProtocol?
+    /// Displays where an app is full screen right now (empty while the setting is off).
+    private var fullScreenIDs: Set<CGDirectDisplayID> = []
+    private lazy var fullScreen = FullScreenWatcher { [weak self] ids in self?.applyFullScreen(ids) }
 
     init(env: AppEnvironment) { self.env = env }
 
@@ -22,18 +25,25 @@ final class ScreenManager {
 
     /// Toggle the notch on the screen under the cursor (hotkey / menu bar icon).
     func toggleUnderCursor() {
-        controllerUnderCursor()?.model.toggle()
+        guard let c = controllerUnderCursor() else { return }
+        c.revealForShortcut()
+        c.model.toggle()
     }
 
     /// ⌥⌘V: open the Clipboard page on the screen under the cursor.
     func showClipboard() {
-        controllerUnderCursor()?.model.openPinned(on: .clipboard)
+        guard let c = controllerUnderCursor() else { return }
+        c.revealForShortcut()
+        c.model.openPinned(on: .clipboard)
     }
 
     /// An agent asks for permission: show the Agents page on the screen with the cursor,
     /// without taking the keyboard away from whatever the user is typing in.
+    /// Never pops over a full-screen app (the request falls back to the terminal on timeout).
     func showAgents() {
-        guard let model = controllerUnderCursor()?.model, !model.isOpen else { return }
+        guard let c = controllerUnderCursor(), !c.fullScreenHidden else { return }
+        let model = c.model
+        guard !model.isOpen else { return }
         model.openPinned(on: .agents, takeFocus: false)
     }
 
@@ -69,13 +79,37 @@ final class ScreenManager {
             if let existing = controllers[screen.displayID] {
                 existing.update(screen: screen)
             } else {
-                controllers[screen.displayID] = NotchWindowController(screen: screen, env: env)
+                let c = NotchWindowController(screen: screen, env: env)
+                c.setFullScreenHidden(fullScreenIDs.contains(screen.displayID))
+                controllers[screen.displayID] = c
             }
         }
+        reconcileFullScreen()
         for screen in wanted {
             let g = NotchGeometry.make(for: screen)
             Log.notch.info("Screen \(g.screenID, privacy: .public): frame \(g.screenFrame.debugDescription, privacy: .public), notch \(g.hasNotch, privacy: .public) \(g.closedSize.width, privacy: .public)x\(g.closedSize.height, privacy: .public), menu bar \(g.menuBarHeight, privacy: .public)")
         }
+    }
+
+    // MARK: Hide in full screen
+
+    /// Start/stop watching with the setting (rebuild() runs when it's toggled in Settings).
+    private func reconcileFullScreen() {
+        if env.settings.hideInFullScreen {
+            if fullScreen.isRunning { fullScreen.schedule() } else { fullScreen.start() }
+        } else {
+            fullScreen.stop()
+            applyFullScreen([])
+        }
+    }
+
+    private func applyFullScreen(_ ids: Set<CGDirectDisplayID>) {
+        let change = FullScreenDetector.transitions(from: fullScreenIDs, to: ids)
+        fullScreenIDs = ids
+        guard !change.hide.isEmpty || !change.show.isEmpty else { return }
+        Log.notch.info("Full screen on \(ids.map(String.init).sorted().joined(separator: ","), privacy: .public)")
+        for id in change.hide { controllers[id]?.setFullScreenHidden(true) }
+        for id in change.show { controllers[id]?.setFullScreenHidden(false) }
     }
 
     private func eligibleScreens() -> [NSScreen] {

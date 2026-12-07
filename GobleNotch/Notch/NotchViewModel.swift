@@ -44,6 +44,12 @@ final class NotchViewModel {
     @ObservationIgnored var onInteractivityChange: ((Bool) -> Void)?
     /// true → make the panel key (keyboard goes to the notch); false → give focus back.
     @ObservationIgnored var onKeyFocusChange: ((Bool) -> Void)?
+    /// Called after every presentation change (the controller re-hides after a shortcut
+    /// opened the notch over a full-screen app).
+    @ObservationIgnored var onPresentationChange: ((NotchPresentation) -> Void)?
+    /// An app is full screen on this display: hover and file drags never open the notch.
+    /// Shortcuts (open()/toggle()) are not gated; the controller shows the panel first.
+    @ObservationIgnored var suppressed = false
     @ObservationIgnored private var openTask: Task<Void, Never>?
     // Hover intent (no accidental opens): see hover(at:).
     @ObservationIgnored private var lastMove: (p: CGPoint, t: TimeInterval)?
@@ -169,7 +175,7 @@ final class NotchViewModel {
         case .moved(let p):
             hover(at: p)
         case .dragged(let p, let isFile):
-            guard isFile else { return }
+            guard isFile, !suppressed else { return }
             if geometry.dragActivationRect.contains(p) {
                 cancelClose()
                 setPresentation(.dropTarget)
@@ -190,6 +196,13 @@ final class NotchViewModel {
         let now = ProcessInfo.processInfo.systemUptime
         let previous = lastMove
         lastMove = (p, now)
+        if suppressed {
+            cancelOpen()
+            if hoveringClosed { hoveringClosed = false }
+            if petBrain.cursorX != nil { petBrain.cursorX = nil }
+            setInteractive(false)
+            return
+        }
         var speed: CGFloat {
             previous.map { last in
                 let dt = max(now - last.t, 0.001)
@@ -380,6 +393,7 @@ final class NotchViewModel {
         Log.notch.info("Presentation \(String(describing: old), privacy: .public) → \(String(describing: new), privacy: .public)")
         syncActivePage()
         env.notchDidChange(open: new != .closed)
+        onPresentationChange?(new)
     }
 
     private func setInteractive(_ value: Bool) {

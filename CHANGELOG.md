@@ -21,6 +21,7 @@
 - **Notifications in the notch**: other apps' notifications (WhatsApp, Slack, Mail, Reminders…) show as a glass card under the closed notch and on a new Notifications page; click one to open its app. Turn on Do Not Disturb to stop the macOS banners and get them only in the notch. Needs Full Disk Access (read-only; nothing is saved or sent). Per-app on/off in Settings → Notifications.
 - **Simpler notch: 5 swipe stops with header tabs**: instead of 10 pages in a row, the notch now has five stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play**; **Agents** joins as a sixth stop with Pro. Swipe or use the dots to move between stops, and use the tabs in the header to switch inside one (the chosen tab shows icon and name, the others icon only; a blue dot marks new notifications or shelf files). Each stop remembers its last tab. Settings → Pages now lists pages by stop (manual reordering is gone).
 - **New pet picker**: live preview with Pet · Hat · Skin tabs and one tile style.
+- **Hides in full screen**: the notch gets out of the way when a movie, game or presentation is full screen on that display (other displays keep it); ⌥⌘Space still opens it. Settings → General → Hide in full screen.
 
 **Agent Island details**
 - Requests read in plain words ("wants to run a command · npm test", "edit a file · path"); multiple-choice questions go straight to the terminal.

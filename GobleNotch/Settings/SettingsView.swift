@@ -200,6 +200,9 @@ private struct GeneralPane: View {
                 }
                 .onChange(of: s.nonNotchStyle) { _, _ in env.onDisplaySettingsChanged?() }
                 Hint("External monitors and older MacBooks have no notch; Goble Notch can draw a glass pill there instead.")
+                Toggle("Hide in full screen (movies, games, presentations)", isOn: $s.hideInFullScreen)
+                    .onChange(of: s.hideInFullScreen) { _, _ in env.onDisplaySettingsChanged?() }
+                Hint("Only on the display with the full-screen app. \(s.notchHotkey.display) still opens it.")
             } header: { Text("Displays") }
 
             Section {

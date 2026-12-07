@@ -598,3 +598,132 @@ final class NotificationMirrorTests: XCTestCase {
         XCTAssertTrue(NotificationMirror.records(at: "/nonexistent/db", after: 0).isEmpty)
     }
 }
+
+final class FullScreenDetectorTests: XCTestCase {
+    private typealias W = FullScreenDetector.WindowInfo
+    private typealias S = FullScreenDetector.ScreenInfo
+    private let app: pid_t = 500
+    private let me: pid_t = 42
+    /// 1512×982 notch MacBook (CG coords), notch band 38 pt.
+    private let notchScreen = S(id: 1, frame: CGRect(x: 0, y: 0, width: 1512, height: 982), topInset: 38)
+    /// External display to the right, no notch, menu bar thickness as inset.
+    private let external = S(id: 2, frame: CGRect(x: 1512, y: 0, width: 1920, height: 1080), topInset: 24)
+
+    private func menuBar(_ s: S) -> W { W(pid: 99, layer: 24, bounds: CGRect(x: s.frame.minX, y: s.frame.minY, width: s.frame.width, height: 30)) }
+
+    private func detect(_ windows: [W], _ screens: [S]? = nil,
+                        _ environment: FullScreenDetector.Environment = .init()) -> Set<CGDirectDisplayID> {
+        FullScreenDetector.fullScreenDisplays(windows: windows, screens: screens ?? [notchScreen, external],
+                                              ownPID: me, environment: environment)
+    }
+
+    func testNormalWindowNotMatched() {
+        XCTAssertEqual(detect([W(pid: app, layer: 0, bounds: CGRect(x: 100, y: 100, width: 800, height: 600))]), [])
+    }
+
+    func testExactFullFrameMatched() {
+        XCTAssertEqual(detect([W(pid: app, layer: 0, bounds: notchScreen.frame)]), [1])
+    }
+
+    func testWindowBelowNotchMatched() {
+        let w = W(pid: app, layer: 0, bounds: CGRect(x: 0, y: 38, width: 1512, height: 944))
+        XCTAssertEqual(detect([w]), [1])
+    }
+
+    func testMaximizedWindowWithMenuBarAndDockNotMatched() {
+        let w = W(pid: app, layer: 0, bounds: CGRect(x: 0, y: 38, width: 1512, height: 880))
+        XCTAssertEqual(detect([w, menuBar(notchScreen)]), [])
+        XCTAssertEqual(detect([w]), [])   // the Dock gap alone rules it out
+    }
+
+    func testMaximizedWindowUnderVisibleMenuBarNotMatched() {
+        // Hidden Dock: same bounds as a full-screen app below the notch, but the menu bar is up.
+        let w = W(pid: app, layer: 0, bounds: CGRect(x: 0, y: 38, width: 1512, height: 944))
+        XCTAssertEqual(detect([menuBar(notchScreen), w]), [])
+    }
+
+    func testOwnPIDExcluded() {
+        XCTAssertEqual(detect([W(pid: me, layer: 0, bounds: notchScreen.frame)]), [])
+        // Our own panel in front doesn't hide the app behind it.
+        XCTAssertEqual(detect([W(pid: me, layer: 0, bounds: CGRect(x: 400, y: 0, width: 600, height: 300)),
+                               W(pid: app, layer: 0, bounds: notchScreen.frame)]), [1])
+    }
+
+    func testNonFrontmostAppCoveringWindowMatches() {
+        // Movie full screen on one display while the user works in another app elsewhere.
+        XCTAssertEqual(detect([W(pid: 777, layer: 0, bounds: CGRect(x: 1600, y: 100, width: 800, height: 600)),
+                               W(pid: app, layer: 0, bounds: notchScreen.frame),
+                               menuBar(external)]), [1])
+    }
+
+    func testWindowOnOtherDisplayDoesNotMatch() {
+        XCTAssertEqual(detect([W(pid: app, layer: 0, bounds: external.frame)], [notchScreen]), [])
+    }
+
+    func testCoveringWindowBehindAnotherWindowDoesNotMatch() {
+        let front = W(pid: 777, layer: 0, bounds: CGRect(x: 100, y: 100, width: 800, height: 600))
+        let behind = W(pid: app, layer: 0, bounds: notchScreen.frame)
+        XCTAssertEqual(detect([front, behind]), [])
+        XCTAssertEqual(detect([behind, front]), [1])
+    }
+
+    func testTitleBarParkedAboveScreenIgnored() {
+        let titleBar = W(pid: app, layer: 0, bounds: CGRect(x: 0, y: -44, width: 1512, height: 44))
+        XCTAssertEqual(detect([titleBar, W(pid: app, layer: 0, bounds: notchScreen.frame)]), [1])
+    }
+
+    func testSharedSpacesEvaluatesPrimaryOnly() {
+        let shared = FullScreenDetector.Environment(separateSpaces: false, menuBarAlwaysHidden: false)
+        XCTAssertEqual(detect([W(pid: app, layer: 0, bounds: external.frame), menuBar(notchScreen)], nil, shared), [])
+        XCTAssertEqual(detect([W(pid: app, layer: 0, bounds: notchScreen.frame)], nil, shared), [1])
+    }
+
+    func testMenuBarAlwaysHiddenRequiresExactFrame() {
+        let autoHide = FullScreenDetector.Environment(separateSpaces: true, menuBarAlwaysHidden: true)
+        let belowNotch = W(pid: app, layer: 0, bounds: CGRect(x: 0, y: 38, width: 1512, height: 944))
+        XCTAssertEqual(detect([belowNotch], nil, autoHide), [])
+        XCTAssertEqual(detect([W(pid: app, layer: 0, bounds: notchScreen.frame)], nil, autoHide), [1])
+        // The menu bar window may slide in on hover; in this mode it doesn't veto.
+        XCTAssertEqual(detect([menuBar(notchScreen), W(pid: app, layer: 0, bounds: notchScreen.frame)], nil, autoHide), [1])
+        // Default mode still accepts the below-notch placement.
+        XCTAssertEqual(detect([belowNotch]), [1])
+    }
+
+    func testNonZeroLayerExcluded() {
+        XCTAssertEqual(detect([W(pid: app, layer: 25, bounds: notchScreen.frame)]), [])
+    }
+
+    func testOnlyCoveredScreen() {
+        let windows = [W(pid: app, layer: 0, bounds: external.frame), menuBar(notchScreen)]
+        XCTAssertEqual(detect(windows), [2])
+    }
+
+    func testSecondaryAboveAndLeftOfPrimary() {
+        // Secondary sits up-left of the primary: negative CG coordinates.
+        let secondary = S(id: 3, frame: CGRect(x: -1920, y: -1080, width: 1920, height: 1080), topInset: 24)
+        let w = W(pid: app, layer: 0, bounds: secondary.frame)
+        XCTAssertEqual(detect([w, menuBar(notchScreen)], [notchScreen, secondary]), [3])
+    }
+
+    func testOnePointTolerance() {
+        let near = W(pid: app, layer: 0, bounds: CGRect(x: 0.5, y: 0, width: 1512, height: 982.5))
+        XCTAssertEqual(detect([near]), [1])
+        let off = W(pid: app, layer: 0, bounds: CGRect(x: 2, y: 0, width: 1510, height: 982))
+        XCTAssertEqual(detect([off]), [])
+        let tooLow = W(pid: app, layer: 0, bounds: CGRect(x: 0, y: 40, width: 1512, height: 942))
+        XCTAssertEqual(detect([tooLow]), [])
+    }
+
+    func testMenuBarOnOtherScreenDoesNotBlock() {
+        let windows = [W(pid: app, layer: 0, bounds: notchScreen.frame), menuBar(external)]
+        XCTAssertEqual(detect(windows), [1])
+    }
+
+    func testTransitions() {
+        let t = FullScreenDetector.transitions(from: [1, 2], to: [2, 3])
+        XCTAssertEqual(t.hide, [3])
+        XCTAssertEqual(t.show, [1])
+        let none = FullScreenDetector.transitions(from: [1], to: [1])
+        XCTAssertTrue(none.hide.isEmpty && none.show.isEmpty)
+    }
+}
