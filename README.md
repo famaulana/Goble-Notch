@@ -57,6 +57,7 @@ No notch? It draws a glass "virtual notch" in your menu bar instead.
 | 👋 | [**Shake-to-Act**](#-shake-to-act-the-signature-move) | Shake a dragged file → actions pop up right where your cursor is. |
 | 🖱 | [**Finder right-click**](#-finder-right-click) | The same tools under Quick Actions. |
 | 🎵 | [**Music**](#-music) | Cover art and controls for Apple Music, Spotify, YouTube Music. |
+| 🔔 | [**Notifications**](#-notifications) | Other apps' notifications as a glass card under the notch. |
 | 📅 | [**Today**](#-today) | Events with Join buttons, reminders, add an event by typing. |
 | 🧩 | [**Widgets**](#-widgets) | Weather, system load, a scratch note, a colour picker. |
 | 📋 | [**Clipboard**](#-clipboard-history) | ⌥⌘V → pick something you copied earlier → it pastes. |
@@ -88,7 +89,7 @@ No notch? It draws a glass "virtual notch" in your menu bar instead.
 
 - **Open:** rest the cursor on the notch for a moment, or press **⌥⌘Space** from anywhere. Pushing the cursor against the very top edge opens it instantly.
 - **Close:** move the cursor away or click outside it. Opened with the shortcut? Press it again.
-- **Switch pages:** swipe with two fingers on the open notch, or click the arrows at its sides. The dots at the bottom show where you are.
+- **Move around:** the notch has five swipe stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play** (plus **Agents** with Pro). Swipe with two fingers on the open notch, or click the arrows at its sides; the dots at the bottom show where you are. Inside a stop, click the **tabs in the header** to switch (a blue dot marks new notifications or shelf files). Each stop remembers its last tab.
 - **Get help on a page:** press the **?** in the header. Each page explains itself the first time you open it.
 - **Settings:** click the menu-bar face → **Settings…**
 
@@ -171,6 +172,14 @@ Shows the song, artist, cover art and a progress bar you can drag, with play/pau
 - **YouTube Music, Safari, Chrome and any other player:** run `brew install media-control` once, then restart Goble Notch.
 - While music plays, the cover sits in the left ear, a little waveform dances in the right, and your pet goes for a walk.
 
+### 🔔 Notifications
+
+Notifications from your other apps (WhatsApp, Slack, Mail, Reminders…) show as a glass card under the closed notch, and the latest ones wait on the **Notifications** tab of the **Now** stop. Click one to open its app.
+
+- Needs **Full Disk Access**, because macOS keeps notifications in a database only it can read otherwise. Goble Notch only **reads** it: nothing is saved or sent anywhere.
+- Turn on **Do Not Disturb** to stop the macOS banners and get notifications only in the notch.
+- Choose which apps may show, one by one, in *Settings → Notifications*.
+
 ### 📅 Today
 
 Your day at a glance: a week strip, today's events and your reminders.
@@ -250,17 +259,17 @@ Click the status pill at the left of the header → choose **5, 15, 25 or 50 min
 | 🎩 **Pip Wardrobe** | Hats (peci, Merah Putih, Santa, crown, party hat…) and skins (Ghost, Starry, and Golden for Supporters). |
 | 🎮 **More games** | **Catch** and **Hop** join Runner on the Play page. |
 | 🎨 **Glass themes** | Honey, Ocean, Rose, Forest, Grape and Midnight tints. |
-| ☁️ **Sync** | Pet, theme, pages, bubbles and presets follow you to every Mac through iCloud Drive. |
+| ☁️ **Sync** | Pet, theme, bubbles and presets follow you to every Mac through iCloud Drive. |
 
 | Plan | Price | Macs |
 |---|---|---|
 | **Free** | $0 | all of them |
-| **Pro** | **$12** · Rp 99.000 (launch: $9 · Rp 79.000) | 2 |
-| **Supporter** | $29 · Rp 299.000 · golden Pip + your name in the credits | 5 |
+| **Pro** | **$12** (launch: $9 with code **GOBLEPRO**, first two weeks) | 2 |
+| **Supporter** | $29 · golden Pip + your name in the credits | 5 |
 
-One-time, no subscription, includes every 1.x and 2.x update. **Try every Pro feature free for 14 days**: no account, no card. When the trial ends, everything free keeps working and you get one quiet note, never a nag. Pay by card (Creem), or **QRIS / e-wallet** (Mayar).
+One-time, no subscription, includes every 1.x and 2.x update. **Try every Pro feature free for 14 days**: no account, no card. When the trial ends, everything free keeps working and you get one quiet note, never a nag. Pay by card through Creem; **QRIS (Rupiah) is coming soon**. Buy in *Settings → Goble Pro* (**Buy Pro** or **Become a Supporter**) or on the website.
 
-Activation checks your key once, then Goble never phones home. Building from source? Debug builds have Pro on, and you're welcome to use it. Pro exists for people who want the signed app and want to fund the work.
+Activation checks your key once; the signed licence is then verified on your Mac. It renews quietly online every 30 days and works offline in between, with 14 extra days of grace if the server can't be reached. Lost your key? **Email my key** resends it. All your Macs taken? **Free my Macs** frees them with a code sent to your email. Building from source? Debug builds have Pro on, and you're welcome to use it. Pro exists for people who want the signed app and want to fund the work.
 
 ---
 
@@ -269,10 +278,11 @@ Activation checks your key once, then Goble never phones home. Building from sou
 | Section | What you can change |
 |---|---|
 | **General** | Launch at login, open on hover + delay, which page opens first, displays (built-in / main / all, virtual notch on screens without one), haptics, **updates**, **live CPU & memory readout** |
-| **Goble Pro** | Trial, licence key, what's included, sync between Macs |
-| **Pages** | Show/hide and reorder the pages |
+| **Goble Pro** | Trial, licence key, Buy Pro / Become a Supporter, what's included, sync between Macs |
+| **Pages** | Show or hide pages, listed by swipe stop |
 | **Look & Motion** | Glass darkness and theme, how lively the motion is (or off), your pet, colour and wardrobe |
 | **Live Activities** | What may show in the closed notch's ears |
+| **Notifications** | On/off, which apps may show in the notch |
 | **Widgets** | Cards, order, city, °C / °F |
 | **Shake-to-Act** | Which bubbles appear for each file type, sensitivity |
 | **Compression** | Best / Balanced / Smallest, optional Homebrew boosters |
@@ -287,7 +297,7 @@ Activation checks your key once, then Goble never phones home. Building from sou
 
 Most people delete notch apps within a week because of **battery drain**. Goble Notch is built the other way round:
 
-- **~0 % CPU when idle.** There are no timers or polling loops; it reacts to events and otherwise sleeps.
+- **~0 % CPU when idle.** Event-driven: no polling for notifications, music or the calendar. The only periodic check is the clipboard (every 0.75 s, coalesced by macOS, off when you turn the clipboard off).
 - **Pauses itself.** In Low Power Mode the animations stop, and while the screen is locked or asleep the background checks stop too.
 - **See for yourself.** *Settings → General → Battery* shows Goble Notch's live CPU and memory use.
 - **Native and small.** It's written in Swift with Apple frameworks only, has zero third-party dependencies, and the app binary stays under 4 MB.
@@ -303,8 +313,9 @@ Nothing is asked at startup. Each feature asks the **first time you use it**, an
 | Camera & Microphone | The Mirror page (off as soon as you leave it) |
 | Location | Local weather (optional: type a city instead) |
 | Automation | Controlling Apple Music / Spotify |
+| Full Disk Access | Notifications in the notch (read-only; nothing is saved or sent) |
 
-**Everything runs on your Mac.** Compression, conversion, OCR and background removal use Apple's built-in frameworks. There's no account, no analytics and no tracking. The only network requests are weather (Open-Meteo), Spotify cover art, and a once-a-day check of this repository for a new version (you can turn it off).
+**Everything runs on your Mac.** Compression, conversion, OCR and background removal use Apple's built-in frameworks. There's no account, no analytics and no tracking. The only network requests are weather (Open-Meteo), Spotify cover art, a once-a-day check of this repository for a new version (you can turn it off), and, with Goble Pro, the licence server (activation and a renewal about once a month).
 
 ## Shortcuts
 
@@ -313,7 +324,8 @@ Nothing is asked at startup. Each feature asks the **first time you use it**, an
 | Rest the cursor on the notch | Open |
 | **⌥⌘Space** | Open / close |
 | **⌥⌘V** | Clipboard history |
-| Two-finger swipe / side arrows | Switch pages |
+| Two-finger swipe / side arrows | Move between stops |
+| Header tabs | Switch inside a stop (e.g. Shelf ↔ Clipboard) |
 | Shake while dragging a file | Shake-to-Act bubbles |
 | Hold **⌥** while dropping on Compress | Smallest files |
 | **← → / 1–9**, then **↩** (Clipboard) | Pick and paste |
@@ -372,7 +384,7 @@ Pick your signing team on the **GobleNotch** target and press ⌘R. Run `xcodege
 ```bash
 xcodebuild -project GobleNotch.xcodeproj -scheme GobleNotch -destination 'platform=macOS' test
 scripts/size-report.sh        # binary < 4 MB, system libraries only
-scripts/release.sh            # DMG in dist/ (TEAM_ID=… NOTARY_PROFILE=… to sign + notarize)
+TEAM_ID=… NOTARY_PROFILE=… scripts/release.sh   # signed + notarized DMG in dist/ (ALLOW_ADHOC=1 for a private ad-hoc build)
 ```
 
 ### App icon & social preview
@@ -397,8 +409,8 @@ GobleNotch/
   DesignSystem/      tokens, motion, notch shape, glass, components
   UI/                closed ears, open body (header, pager), drop zones
   Core/Pro/          Goble Pro: licence + trial (ProStore), iCloud Drive sync
-  Features/          Shelf · Compression · ShakeToAct · Music · Calendar · Widgets ·
-                     Clipboard · Mirror · Apps · Play · MenuBar · Focus ·
+  Features/          Shelf · Compression · ShakeToAct · Music · Notifications · Calendar ·
+                     Widgets · Clipboard · Mirror · Apps · Play · MenuBar · Focus ·
                      Agents (Pro) · Automations (Pro)
   Settings/          Settings window, permissions
 GobleNotchTests/     unit tests
@@ -409,7 +421,7 @@ server/license-worker/  Cloudflare Worker that checks Pro keys (see its README)
 
 ### Contributing
 
-Issues and pull requests are welcome. For bugs, please include your macOS version, your Mac model and the steps to reproduce. Ground rules: **no third-party dependencies**, **no timers or polling while idle**, and one spring animation everywhere. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) and [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
+Issues and pull requests are welcome. For bugs, please include your macOS version, your Mac model and the steps to reproduce. Ground rules: **no third-party dependencies**, **no new timers or polling loops** (the clipboard check is the one exception), and one spring animation everywhere. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) and [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
 
 ## License
 

@@ -105,6 +105,57 @@ struct LicenseReply: Sendable {
 /// Sends one JSON request to the licence server. Throws only when the server can't be reached.
 typealias LicenseTransport = @Sendable (_ path: String, _ body: [String: String]) async throws -> LicenseReply
 
+/// The licence server's addresses, tried in order with the last one that answered first.
+/// Moves on to the next address ONLY when a server can't be reached (no connection, DNS, TLS or
+/// connection reset, timeout, a non-JSON proxy page). A real answer, even an error such as
+/// revoked / invalid_key / seats_full, is final: the same Worker sits behind every address.
+final class LicenseServerList: @unchecked Sendable {
+    typealias Send = @Sendable (_ server: URL, _ path: String, _ body: [String: String]) async throws -> LicenseReply
+
+    let servers: [URL]
+    private let defaults: UserDefaults?
+    private let lock = NSLock()
+    private var preferred: URL?
+    static let defaultsKey = "pro.licenseServer"
+
+    /// `defaults` nil keeps the preference in memory only (tests).
+    init(servers: [URL], defaults: UserDefaults?) {
+        self.servers = servers
+        self.defaults = defaults
+        preferred = defaults?.string(forKey: Self.defaultsKey).flatMap(URL.init(string:)).flatMap { servers.contains($0) ? $0 : nil }
+    }
+
+    /// Servers in the order they'll be tried: the last one that answered, then the rest as listed.
+    var order: [URL] {
+        let first = lock.withLock { preferred }
+        guard let first else { return servers }
+        return [first] + servers.filter { $0 != first }
+    }
+
+    func post(_ path: String, _ body: [String: String], send: Send) async throws -> LicenseReply {
+        var lastError: Error = URLError(.cannotConnectToHost)
+        for server in order {
+            do {
+                let reply = try await send(server, path, body)
+                remember(server)
+                return reply
+            } catch {
+                if error is CancellationError || (error as? URLError)?.code == .cancelled { throw error }
+                lastError = error
+            }
+        }
+        throw lastError
+    }
+
+    private func remember(_ server: URL) {
+        let changed: Bool = lock.withLock {
+            defer { preferred = server }
+            return preferred != server
+        }
+        if changed { defaults?.set(server.absoluteString, forKey: Self.defaultsKey) }
+    }
+}
+
 /// Small key/value secret store (the Keychain in the app, memory in tests).
 protocol ProSecureStore {
     func read(_ account: String) -> String?
@@ -126,15 +177,23 @@ struct KeychainStore: ProSecureStore {
 final class ProStore {
     static let trialDays = 14
 
-    /// The Cloudflare Worker in server/license-worker. Change after deploying it.
-    nonisolated static let licenseServer = URL(string: "https://licence.famaulana.com")!
+    /// The Cloudflare Worker in server/license-worker, reachable at two addresses. Tried in order
+    /// (last one that answered first): some ISPs block workers.dev (XL) or have reset famaulana.com
+    /// (Linknet). Tokens are Ed25519-signed and verified offline, so a relay can't forge a licence.
+    /// scripts/pro/preflight.sh checks every entry is https.
+    nonisolated static let licenseServers: [URL] = [
+        URL(string: "https://licence.famaulana.com")!,
+        URL(string: "https://goble-license.farhanagungmaulana.workers.dev")!,
+    ]
     /// Ed25519 public key (raw 32 bytes, base64) printed by `node scripts/pro/make-license-keys.mjs`.
     /// scripts/pro/preflight.sh (run by scripts/release.sh) refuses to ship the placeholder.
     nonisolated static let publicKeyBase64 = "7TViEz7SvECrPfpzl27J0zij2WlV6zixrrTkrV1aQCw="
     /// Creem (merchant of record) payment links; the Worker's /webhook/creem mints and emails the GOBLE code.
     static let buyGlobalURL = URL(string: "https://www.creem.io/payment/prod_38FVcC98AUueKOlQdKrE6g")!
     static let buySupporterGlobalURL = URL(string: "https://www.creem.io/payment/prod_7TDBvccDHS7aTTP7HgPVQf")!
+    /// Mayar (QRIS, Rupiah). Hidden until Mayar's purchase lookup is verified end to end (docs/LICENSING.md).
     static let buyIndonesiaURL = URL(string: "https://famaulana.myr.id/pl/goble-notch-pro")!
+    static let mayarEnabled = false
 
     /// Lets App Intents and other non-view code ask "is Pro on?".
     static weak var current: ProStore?
@@ -408,17 +467,27 @@ final class ProStore {
 
     // MARK: Network
 
+    /// Remembers which licence server answered last (UserDefaults), shared by every live request.
+    nonisolated static let liveServers = LicenseServerList(servers: licenseServers, defaults: .standard)
+
     nonisolated static let livePost: LicenseTransport = { path, body in
-        var request = URLRequest(url: licenseServer.appendingPathComponent(path))
+        try await liveServers.post(path, body, send: send)
+    }
+
+    /// One request to one server. Throws when it can't be reached or doesn't answer with our JSON.
+    nonisolated static func send(to server: URL, path: String, body: [String: String]) async throws -> LicenseReply {
+        var request = URLRequest(url: server.appendingPathComponent(path))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 20
+        request.timeoutInterval = 12
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        let json = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
-        // A reply without our JSON (captive portal, proxy page) is as good as offline.
-        if json.isEmpty && !(200..<300).contains(status) { throw URLError(.badServerResponse) }
+        // The Worker always answers JSON. Anything else (captive portal, ISP block page, a proxy's
+        // 502/503/504 HTML) is as good as offline, so the next server gets a try.
+        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], !json.isEmpty else {
+            throw URLError(.badServerResponse)
+        }
         return LicenseReply(status: status, token: json["token"] as? String,
                             error: json["error"] as? String, message: json["message"] as? String)
     }

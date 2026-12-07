@@ -1,8 +1,10 @@
 # Changelog
 
-## 1.1.0 — Goble Pro
+## 1.1.0 — 2026-12-07
 
-**Nothing that was free changed.** Everything you can do by hand stays free, forever. Goble Pro adds new extras on top: one-time $12 · Rp 99.000 (launch $9 · Rp 79.000), 2 Macs, with a 14-day trial that needs no account.
+**Goble Pro**, notifications in the notch, five swipe stops, and a lighter app.
+
+**Nothing that was free changed.** Everything you can do by hand stays free, forever. Goble Pro adds new extras on top: one-time $12 (launch price $9 with code GOBLEPRO for the first two weeks), 2 Macs, with a 14-day trial that needs no account. Supporter ($29) covers 5 Macs and adds a golden Pip and your name in the credits.
 
 **Goble Pro**
 - **Agent Island**: a new Agents page and ears for Claude Code (official hooks) and Codex (`notify`). See each session's project and state, Allow / Deny permission requests from the notch, or hand them back to the terminal; a chime when an agent finishes. Local only (127.0.0.1, per-install token). Unanswered requests go back to the terminal after 45 s (adjustable).
@@ -12,16 +14,25 @@
 - **More games**: Catch and Hop, with their own high scores.
 - **Glass themes**: Honey, Ocean, Rose, Forest, Grape, Midnight.
 - **Sync**: settings, pet, theme, bubbles and presets through iCloud Drive.
-- Settings → Goble Pro: trial, licence key (Creem or Mayar/QRIS), "Move to another Mac". The key is checked once; the signed licence is verified offline after that.
+- Settings → Goble Pro: trial, licence key, "Become a Supporter", "Move to another Mac". Payments by card through Creem; QRIS (Rupiah) via Mayar is coming soon.
+- Licence: checked once at activation, then verified offline. It renews quietly online every 30 days and keeps working offline in between, with 14 days of grace if the server can't be reached. Lost your key? "Email my key" resends it; all seats taken? "Free my Macs" frees them with a code sent to your email.
 
 **New for everyone (free)**
 - **Notifications in the notch**: other apps' notifications (WhatsApp, Slack, Mail, Reminders…) show as a glass card under the closed notch and on a new Notifications page; click one to open its app. Turn on Do Not Disturb to stop the macOS banners and get them only in the notch. Needs Full Disk Access (read-only; nothing is saved or sent). Per-app on/off in Settings → Notifications.
+- **Simpler notch: 5 swipe stops with header tabs**: instead of 10 pages in a row, the notch now has five stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play**; **Agents** joins as a sixth stop with Pro. Swipe or use the dots to move between stops, and use the tabs in the header to switch inside one (the chosen tab shows icon and name, the others icon only; a blue dot marks new notifications or shelf files). Each stop remembers its last tab. Settings → Pages now lists pages by stop (manual reordering is gone).
 - **New pet picker**: live preview with Pet · Hat · Skin tabs and one tile style.
 
 **Agent Island details**
 - Requests read in plain words ("wants to run a command · npm test", "edit a file · path"); multiple-choice questions go straight to the terminal.
 - Each session shows what it's doing right now, and each background helper agent gets its own line; "Finished" waits for the last helper.
 - The menu-bar pet glows honey while an agent works, and orange with a "!" when one is waiting for you.
+
+**Faster and lighter**
+- Lighter launch: the notch and menu-bar icon come first; weather, calendar, camera and widgets are created only when you use them, and there's no weather location lookup at launch.
+- Fewer wake-ups: the header status ticks every second only during a focus timer or in the hour before a meeting; the Notification Center check runs in the background.
+- Less memory: album art is kept as a small thumbnail, the lyrics cache holds 20 songs, and the Settings window is released when you close it (its position and section come back next time).
+- Smaller app: built with -Osize, binary 2.99 → 2.68 MB.
+- Fix: the clipboard no longer deletes images still in its history when it turns back on.
 
 **Also**
 - The Agents page only joins the page dots with Pro, so the free app never shows a locked page.
@@ -38,7 +49,7 @@ First release. Apple Silicon, macOS 14+.
 - Clipboard images are capped: newest 20, 150 MB on disk, 40 MB per copy, downscaled above 6000 px. Leftover files are cleared at launch.
 - Updates: checks GitHub Releases once a day (can be turned off), with one-click Download.
 - Permissions: nothing is asked at launch, and each feature asks the first time you use it. A Permissions page shows every status, and Accessibility is detected without a relaunch.
-- Free and open source; the DMG is signed and notarized.
+- Free and open source. The 1.0.0 DMG was ad-hoc signed, not notarized (right-click → Open the first time).
 
 **Notch**
 - Liquid Glass notch that opens on hover or ⌥⌘Space, with a liquid open/close motion and 8 swipeable pages: Music, Today, Widgets, Shelf, Clipboard, Mirror, Apps, Play.

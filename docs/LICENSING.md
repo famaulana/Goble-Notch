@@ -15,8 +15,13 @@ longer linked from the app or the website). Creem and Mayar purchases both get o
 `GOBLE-…` code by email. The diagram below predates Creem: a Creem purchase follows the Mayar
 path on the right (`POST /webhook/creem` → Worker → Resend), without the re-fetch.
 
+**Launch (1.1.0) is Creem-only.** The app offers **Buy Pro** and **Become a Supporter** (Creem,
+card) and says "QRIS (Rupiah) coming soon". The Mayar button stays in code behind
+`ProStore.mayarEnabled = false` (`ProStore.buyIndonesiaURL` is kept) until the Mayar transaction
+lookup launch blocker below passes; then flip the flag and link Mayar on the website again.
+
 ```
-                 ┌──────────── Lemon Squeezy (cards/PayPal, global) ───────────┐
+                 ┌──────────── Lemon Squeezy (legacy, global) ─────────────────┐
  buyer ── pays ─▶│ generates the key, limits activations (Pro 2 / Supporter 5), │── receipt + key email
                  │ webhook: order_created, license_key_created, order_refunded  │
                  └───────────────┬──────────────────────────────────────────────┘
@@ -197,14 +202,16 @@ Add `--env staging` for staging. For `wrangler dev`, put the same names in
    `payment.received` and answers 200 to everything else.
 3. Turn **off** Mayar's own licence-code feature on these products (otherwise buyers get two codes;
    both would work, but it's confusing). Leaving it on is harmless.
-4. Payment link → `ProStore.buyIndonesiaURL` and `website/index.html`.
+4. Payment link → `ProStore.buyIndonesiaURL` and `website/index.html`. Only after the Mayar
+   launch blocker in the checklist passes: set `ProStore.mayarEnabled = true` (it's `false` for the
+   Creem-only launch, which hides the QRIS button).
 
 ### 7. Deploy
 ```sh
 npx wrangler deploy                 # or GitHub Actions → "Licence server" → Run workflow → deploy
 curl https://<worker>/health        # {"ok":true}
 ```
-Apps use `https://licence.famaulana.com` (staging: `https://licence-staging.famaulana.com`): nginx on the VPS proxies to the Worker's workers.dev URL, because some Indonesian ISPs (e.g. XL) block `*.workers.dev` and famaulana.com DNS stays on Hostinger. Setup: `server/proxy/README.md` (needs the `PROXY_SECRET` secret). Store webhooks use the workers.dev URLs directly: `https://goble-license.farhanagungmaulana.workers.dev` (staging: `https://goble-license-staging.farhanagungmaulana.workers.dev`). `ProStore.licenseServer` must be the licence.famaulana.com URL.
+Apps use `https://licence.famaulana.com` (staging: `https://licence-staging.famaulana.com`): nginx on the VPS proxies to the Worker's workers.dev URL, because some Indonesian ISPs (e.g. XL) block `*.workers.dev` and famaulana.com DNS stays on Hostinger. Setup: `server/proxy/README.md` (needs the `PROXY_SECRET` secret). Store webhooks use the workers.dev URLs directly: `https://goble-license.farhanagungmaulana.workers.dev` (staging: `https://goble-license-staging.farhanagungmaulana.workers.dev`). The app tries `ProStore.licenseServers` in order: `https://licence.famaulana.com` first, then `https://goble-license.farhanagungmaulana.workers.dev` (some ISPs block workers.dev, e.g. XL; others have reset famaulana.com, e.g. Linknet). It moves to the next server only when one can't be reached (no connection, DNS, TLS/connection reset, timeout, or a non-JSON reply such as a proxy's 502/503/504 page); a real JSON answer, including `revoked`, `invalid_key` or `seats_full`, is never retried elsewhere. The last server that answered is remembered (`UserDefaults` key `pro.licenseServer`) and tried first next time. Tokens are Ed25519-signed and verified offline, so neither the proxy nor any relay can forge a licence. `scripts/pro/preflight.sh` checks that every entry is https.
 The Actions deploy job needs a `CLOUDFLARE_API_TOKEN` repo secret (Workers + D1 edit).
 
 ## Test mode end-to-end checklist

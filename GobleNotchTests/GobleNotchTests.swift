@@ -440,6 +440,130 @@ final class ProLicenceTests: XCTestCase {
     }
 }
 
+/// Fake network for `LicenseServerList`: a scripted result per server, records which servers were hit.
+private final class FakeNetwork: @unchecked Sendable {
+    private let lock = NSLock()
+    private var results: [URL: Result<LicenseReply, Error>] = [:]
+    private(set) var hits: [URL] = []
+
+    func set(_ server: URL, _ r: Result<LicenseReply, Error>) { lock.withLock { results[server] = r } }
+    var hitList: [URL] { lock.withLock { hits } }
+    func reset() { lock.withLock { hits = [] } }
+
+    var send: LicenseServerList.Send {
+        { [self] server, _, _ in
+            let r: Result<LicenseReply, Error> = lock.withLock {
+                hits.append(server)
+                return results[server] ?? .failure(URLError(.notConnectedToInternet))
+            }
+            return try r.get()
+        }
+    }
+}
+
+final class LicenceServerFallbackTests: XCTestCase {
+    private let a = URL(string: "https://licence.example.com")!
+    private let b = URL(string: "https://backup.example.workers.dev")!
+
+    func testShipsTwoHttpsServersPrimaryFirst() {
+        XCTAssertEqual(ProStore.licenseServers.count, 2)
+        XCTAssertEqual(ProStore.licenseServers.first?.host, "licence.famaulana.com")
+        XCTAssertTrue(ProStore.licenseServers.allSatisfy { $0.scheme == "https" })
+    }
+
+    func testConnectionErrorFallsBackToNextServer() async throws {
+        let net = FakeNetwork()
+        net.set(a, .failure(URLError(.networkConnectionLost)))
+        net.set(b, .success(LicenseReply(status: 200, token: "t")))
+        let list = LicenseServerList(servers: [a, b], defaults: nil)
+        let reply = try await list.post("activate", ["key": "K"], send: net.send)
+        XCTAssertEqual(reply.token, "t")
+        XCTAssertEqual(net.hitList, [a, b])
+    }
+
+    func testProxyPageAndTimeoutAlsoFallBack() async throws {
+        for error in [URLError(.badServerResponse), URLError(.timedOut), URLError(.cannotFindHost), URLError(.secureConnectionFailed)] {
+            let net = FakeNetwork()
+            net.set(a, .failure(error))
+            net.set(b, .success(LicenseReply(status: 200, token: "t")))
+            let reply = try await LicenseServerList(servers: [a, b], defaults: nil).post("refresh", [:], send: net.send)
+            XCTAssertEqual(reply.token, "t", "\(error.code)")
+        }
+    }
+
+    func testJSONErrorIsFinalAndNotRetriedElsewhere() async throws {
+        for code in ["revoked", "invalid_key", "seats_full", "upstream_error"] {
+            let net = FakeNetwork()
+            net.set(a, .success(LicenseReply(status: code == "upstream_error" ? 502 : 403, error: code)))
+            net.set(b, .success(LicenseReply(status: 200, token: "t")))
+            let reply = try await LicenseServerList(servers: [a, b], defaults: nil).post("activate", [:], send: net.send)
+            XCTAssertEqual(reply.error, code)
+            XCTAssertNil(reply.token)
+            XCTAssertEqual(net.hitList, [a], code)
+        }
+    }
+
+    func testAllServersDownThrows() async {
+        let net = FakeNetwork()
+        let list = LicenseServerList(servers: [a, b], defaults: nil)
+        do {
+            _ = try await list.post("activate", [:], send: net.send)
+            XCTFail("expected a transport error")
+        } catch {
+            XCTAssertEqual((error as? URLError)?.code, .notConnectedToInternet)
+        }
+        XCTAssertEqual(net.hitList, [a, b])
+    }
+
+    func testRemembersTheServerThatAnswered() async throws {
+        let suite = "goble.tests.licenceServers.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let net = FakeNetwork()
+        net.set(a, .failure(URLError(.notConnectedToInternet)))
+        net.set(b, .success(LicenseReply(status: 200, token: "t")))
+        let list = LicenseServerList(servers: [a, b], defaults: defaults)
+        _ = try await list.post("activate", [:], send: net.send)
+        XCTAssertEqual(list.order, [b, a])
+
+        // Next request goes to the backup first, and doesn't touch the primary.
+        net.reset()
+        _ = try await list.post("refresh", [:], send: net.send)
+        XCTAssertEqual(net.hitList, [b])
+
+        // Survives a relaunch (UserDefaults).
+        XCTAssertEqual(LicenseServerList(servers: [a, b], defaults: defaults).order, [b, a])
+
+        // Backup down later: falls back to the primary and remembers it again.
+        net.reset()
+        net.set(b, .failure(URLError(.timedOut)))
+        net.set(a, .success(LicenseReply(status: 200, token: "t")))
+        _ = try await list.post("refresh", [:], send: net.send)
+        XCTAssertEqual(net.hitList, [b, a])
+        XCTAssertEqual(list.order, [a, b])
+    }
+
+    func testForgetsARememberedServerNoLongerListed() throws {
+        let suite = "goble.tests.licenceServers.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("https://old.example.com", forKey: LicenseServerList.defaultsKey)
+        XCTAssertEqual(LicenseServerList(servers: [a, b], defaults: defaults).order, [a, b])
+    }
+
+    func testCancellationIsNotRetried() async {
+        let net = FakeNetwork()
+        net.set(a, .failure(URLError(.cancelled)))
+        net.set(b, .success(LicenseReply(status: 200, token: "t")))
+        do {
+            _ = try await LicenseServerList(servers: [a, b], defaults: nil).post("activate", [:], send: net.send)
+            XCTFail("expected cancellation")
+        } catch {}
+        XCTAssertEqual(net.hitList, [a])
+    }
+}
+
 private extension Data {
     var base64URL: String {
         base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")

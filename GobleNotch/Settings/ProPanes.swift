@@ -62,6 +62,12 @@ struct ProPane: View {
                         .disabled(pro.busy)
                     }
                     Hint("Frees this Mac's seat so you can activate the key on another Mac. Pro turns off here.")
+                    if !lic.isSupporter {
+                        Link(destination: ProStore.buySupporterGlobalURL) {
+                            Label("Become a Supporter · $29", systemImage: "heart")
+                        }
+                        Hint("Supporter covers 5 Macs and adds a golden Pip and your name in the credits.")
+                    }
                     if let notice = pro.notice {
                         Text(notice).font(.caption).foregroundStyle(.orange)
                     }
@@ -76,11 +82,16 @@ struct ProPane: View {
                             Label("Buy Pro · $12", systemImage: "creditcard")
                         }
                         Spacer()
-                        Link(destination: ProStore.buyIndonesiaURL) {
-                            Label("Beli Pro · Rp 99.000 (QRIS)", systemImage: "qrcode")
+                        Link(destination: ProStore.buySupporterGlobalURL) {
+                            Label("Become a Supporter · $29", systemImage: "heart")
+                        }
+                        if ProStore.mayarEnabled {
+                            Link(destination: ProStore.buyIndonesiaURL) {
+                                Label("Beli Pro · Rp 99.000 (QRIS)", systemImage: "qrcode")
+                            }
                         }
                     }
-                    Hint("One-time payment, yours forever, for 2 Macs. Supporter ($29 / Rp 299.000) covers 5 Macs and adds a golden Pip and your name in the credits.")
+                    Hint("One-time payment by card (via Creem), yours forever. Pro covers 2 Macs. Supporter covers 5 Macs and adds a golden Pip and your name in the credits. QRIS (Rupiah) coming soon.")
                     HStack {
                         TextField("Licence key", text: $key, prompt: Text("Paste the key from your receipt email"))
                             .textFieldStyle(.roundedBorder)
@@ -123,7 +134,7 @@ struct ProPane: View {
                             Button("Email my key", action: sendKey)
                                 .disabled(pro.busy || !resendEmail.contains("@"))
                         }
-                        Hint("We'll send every Goble Pro key bought with that address. Bought with Lemon Squeezy? Your receipt email has the key too.")
+                        Hint("We'll send every Goble Pro key bought with that address.")
                     }
                 }
             }

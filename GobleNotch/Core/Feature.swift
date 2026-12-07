@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The six pages of the open notch, in swipe order (design-glass-layout.md).
+/// The pages of the open notch. They are grouped into swipe stops with header tabs
+/// (`PageGroup` below, which also sets the tab order).
 enum PageID: String, CaseIterable, Identifiable, Codable {
     case music, today, notifications, widgets, shelf, clipboard, agents, mirror, apps, play
 

@@ -78,7 +78,7 @@ Rules: shapes **morph** (animatable `NotchShape`), never crossfade; content fade
 - Pet: pixel sprite on the menu bar **left of the closed notch** (84 pt strip, 1.5 pt/px), follows the cursor, click = pet; naps (still frame) when idle. Always on notch Macs, optional on the virtual notch.
 - Header clock: date + time pinned to the exact centre; smart-status chip hangs off their left edge.
 - Ear priority: compression > music > focus timer > meeting < 15 min > shelf > idle.
-- Pages: Music · Today · Widgets · Shelf · Clipboard · Mirror · Apps · Play.
+- Swipe stops (`PageGroup`): **Now** (Music | Notifications) · **Files** (Shelf | Clipboard) · **Today** · **Tools** (Widgets | Apps | Mirror) · **Agents** (Pro) · **Play**. Header tabs switch inside a stop: the chosen tab shows icon + name, the others icon only; a blue dot marks new notifications or shelf files. Each stop remembers its last tab.
 
 ## Components
 `SmartStatus` · `GlyphButton` (white glyph + faint hover circle) · `PressScaleStyle` · `PageDots` · `SideChevron` · `StatusRing` · `SectionLabel` · `EmptyState` · `DropZoneBubble` · `ModifierHints` · `WaveformGlyph` · `PetSpriteView` · `Haptics`.
