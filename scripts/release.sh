@@ -19,6 +19,13 @@ rm -rf "$BUILD"; mkdir -p "$BUILD" "$DIST"
 
 step() { printf "\n▸ %s\n" "$*"; }
 
+step "Checking Goble Pro licensing"
+if [[ "${GOBLE_SKIP_PRO_PREFLIGHT:-}" == "1" ]]; then
+  echo "⚠︎  GOBLE_SKIP_PRO_PREFLIGHT=1 → licence check skipped. Licences won't activate in this build."
+else
+  scripts/pro/preflight.sh
+fi
+
 step "Generating project"
 command -v xcodegen >/dev/null || brew install xcodegen
 xcodegen generate >/dev/null

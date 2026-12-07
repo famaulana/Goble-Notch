@@ -1,23 +1,66 @@
+# Goble Pro licence server. Full setup: docs/LICENSING.md
 name = "goble-license"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
-# wrangler kv namespace create LICENSES  → paste the id here
-[[kv_namespaces]]
-binding = "LICENSES"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+# wrangler d1 create goble-license   → paste the database_id below (REPLACE_ME until then)
+[[d1_databases]]
+binding = "DB"
+database_name = "goble-license"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
 
 [vars]
-# Lemon Squeezy → Settings → Stores (number), and the Supporter variant's id.
-LS_STORE_ID = ""
-LS_SUPPORTER_VARIANT_ID = ""
-# Mayar → product page of each "Software License" product.
-MAYAR_PRO_PRODUCT_ID = ""
-MAYAR_SUPPORTER_PRODUCT_ID = ""
-# Use https://api.mayar.club while testing with Mayar's sandbox.
+APP_NAME = "Goble Notch"
+# Resend sender (domain must be verified in Resend) and the Reply-To for licence emails.
+EMAIL_FROM = "Goble Notch <pro@famaulana.com>"
+SUPPORT_EMAIL = "REPLACE_WITH_SUPPORT_EMAIL"
+# Lemon Squeezy → Settings → Stores (store id) and Products → variant ids. REPLACE before deploy.
+LS_STORE_ID = "REPLACE_WITH_LS_STORE_ID"
+LS_PRO_VARIANT_ID = "REPLACE_WITH_LS_PRO_VARIANT_ID"
+LS_SUPPORTER_VARIANT_ID = "REPLACE_WITH_LS_SUPPORTER_VARIANT_ID"
+# Optional: only record keys of this LS product id from webhooks (empty = any product in the store).
+LS_PRODUCT_ID = ""
+# "true" = also send our own welcome/instructions email to LS buyers (LS already emails the key).
+LS_WELCOME_EMAIL = "false"
+# Mayar product ids (the payment-link products for Pro and Supporter). REPLACE before deploy.
+MAYAR_PRO_PRODUCT_ID = "REPLACE_WITH_MAYAR_PRO_PRODUCT_ID"
+MAYAR_SUPPORTER_PRODUCT_ID = "REPLACE_WITH_MAYAR_SUPPORTER_PRODUCT_ID"
 MAYAR_API_BASE = "https://api.mayar.id"
+# Where the Worker re-fetches a transaction before trusting a webhook. {id} = transaction id.
+# UNCONFIRMED: check against the Mayar sandbox before launch (docs/LICENSING.md → Test mode).
+MAYAR_TRANSACTION_PATH = "/hl/v1/transactions/{id}"
 
-# Secrets (never in this file):
-#   wrangler secret put LICENSE_PRIVATE_KEY   (from scripts/pro/make-license-keys.mjs)
-#   wrangler secret put LICENSE_PUBLIC_KEY
-#   wrangler secret put MAYAR_API_KEY
+# Secrets (never in this file; `wrangler secret put <NAME>`):
+#   LICENSE_PRIVATE_KEY   Ed25519 PKCS#8 base64 from scripts/pro/make-license-keys.mjs
+#   LS_WEBHOOK_SECRET     Lemon Squeezy webhook signing secret
+#   MAYAR_API_KEY         Mayar API key (Integration → API Key)
+#   MAYAR_WEBHOOK_TOKEN   random string, also in the Mayar webhook URL (?token=…)
+#   RESEND_API_KEY        Resend API key (sending access)
+#   ADMIN_TOKEN           random string for /admin/* (Authorization: Bearer …)
+# Optional: LICENSE_PUBLIC_KEY (derived from the private key when unset).
+# Local dev: put the same names in .dev.vars (git-ignored).
+
+# Staging: `wrangler deploy --env staging` → goble-license-staging, own D1, LS test mode, Mayar sandbox.
+[env.staging]
+name = "goble-license-staging"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "goble-license-staging"
+database_id = "REPLACE_WITH_STAGING_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[env.staging.vars]
+APP_NAME = "Goble Notch"
+EMAIL_FROM = "Goble Notch <pro@famaulana.com>"
+SUPPORT_EMAIL = "REPLACE_WITH_SUPPORT_EMAIL"
+LS_STORE_ID = "REPLACE_WITH_LS_STORE_ID"
+LS_PRO_VARIANT_ID = "REPLACE_WITH_LS_TEST_PRO_VARIANT_ID"
+LS_SUPPORTER_VARIANT_ID = "REPLACE_WITH_LS_TEST_SUPPORTER_VARIANT_ID"
+LS_PRODUCT_ID = ""
+LS_WELCOME_EMAIL = "false"
+MAYAR_PRO_PRODUCT_ID = "REPLACE_WITH_MAYAR_SANDBOX_PRO_PRODUCT_ID"
+MAYAR_SUPPORTER_PRODUCT_ID = "REPLACE_WITH_MAYAR_SANDBOX_SUPPORTER_PRODUCT_ID"
+MAYAR_API_BASE = "https://api.mayar.club"
+MAYAR_TRANSACTION_PATH = "/hl/v1/transactions/{id}"

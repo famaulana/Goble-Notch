@@ -1,3 +1,4 @@
+import CryptoKit
 import ImageIO
 import XCTest
 @testable import GobleNotch
@@ -212,6 +213,237 @@ final class ProTests: XCTestCase {
     func testForgedLicenceIsRejected() {
         XCTAssertNil(ProStore.verify("eyJwbGFuIjoicHJvIn0.AAAA"))
         XCTAssertNil(ProStore.verify("not-a-token"))
+    }
+}
+
+// MARK: - Goble Pro licence: exp, renewal, grace (test keypair made here, injected clock)
+
+private final class MemoryStore: ProSecureStore {
+    var values: [String: String] = [:]
+    func read(_ account: String) -> String? { values[account] }
+    var failWrites = false
+    @discardableResult func write(_ value: String, for account: String) -> Bool {
+        guard !failWrites else { return false }
+        values[account] = value
+        return true
+    }
+    func delete(_ account: String) { values[account] = nil }
+}
+
+/// Scripted licence server: hands out replies in order and records calls.
+private final class FakeServer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var replies: [Result<LicenseReply, Error>] = []
+    private(set) var calls: [(path: String, body: [String: String])] = []
+
+    func enqueue(_ r: Result<LicenseReply, Error>) { lock.withLock { replies.append(r) } }
+    var callCount: Int { lock.withLock { calls.count } }
+
+    var transport: LicenseTransport {
+        { [self] path, body in
+            let next: Result<LicenseReply, Error> = lock.withLock {
+                calls.append((path, body))
+                return replies.isEmpty ? .failure(URLError(.notConnectedToInternet)) : replies.removeFirst()
+            }
+            return try next.get()
+        }
+    }
+}
+
+final class ProLicenceTests: XCTestCase {
+    private let signer = Curve25519.Signing.PrivateKey()
+    private var publicKey: String { signer.publicKey.rawRepresentation.base64EncodedString() }
+    private let device = String(repeating: "a", count: 32)
+    private let day: TimeInterval = 86_400
+    private let issued = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func token(issued: Date, exp: Date?, device: String? = nil, plan: String = "pro") throws -> String {
+        var payload: [String: Any] = ["v": 2, "plan": plan, "email": "a@b.co", "seats": 2, "device": device ?? self.device,
+                                      "provider": "goble", "instance": "gb_1", "keyHint": "ABCD",
+                                      "issued": Int(issued.timeIntervalSince1970)]
+        if let exp { payload["exp"] = Int(exp.timeIntervalSince1970) }
+        let bytes = try JSONSerialization.data(withJSONObject: payload)
+        let sig = try signer.signature(for: bytes)
+        return "\(bytes.base64URL).\(sig.base64URL)"
+    }
+
+    @MainActor private func store(token: String?, at now: @escaping () -> Date, server: FakeServer, storage: MemoryStore = MemoryStore()) -> (ProStore, MemoryStore) {
+        if let token { storage.write(token, for: "license") }
+        let pro = ProStore(now: now, storage: storage, transport: server.transport, publicKey: publicKey, device: device, registerAsCurrent: false)
+        return (pro, storage)
+    }
+
+    func testTokenWithExpVerifiesAndDecodes() throws {
+        let t = try token(issued: issued, exp: issued + 30 * day, plan: "supporter")
+        let lic = try XCTUnwrap(ProStore.verify(t, publicKey: publicKey, device: device))
+        XCTAssertEqual(lic.exp, issued + 30 * day)
+        XCTAssertEqual(lic.v, 2)
+        XCTAssertTrue(lic.isSupporter)
+        XCTAssertNil(ProStore.verify(t, publicKey: publicKey, device: String(repeating: "b", count: 32)), "other Mac")
+        let otherKey = Curve25519.Signing.PrivateKey().publicKey.rawRepresentation.base64EncodedString()
+        XCTAssertNil(ProStore.verify(t, publicKey: otherKey, device: device), "other signer")
+        XCTAssertNil(ProStore.verify(t, publicKey: ProStore.publicKeyBase64, device: device), "placeholder key verifies nothing")
+    }
+
+    func testFreshnessBoundaries() throws {
+        let lic = try XCTUnwrap(ProStore.verify(try token(issued: issued, exp: issued + 30 * day), publicKey: publicKey, device: device))
+        XCTAssertEqual(lic.freshness(at: issued + 1 * day), .fresh)
+        XCTAssertEqual(lic.freshness(at: issued + 23.5 * day), .renewSoon)
+        XCTAssertEqual(lic.freshness(at: issued + 31 * day), .grace)
+        XCTAssertEqual(lic.freshness(at: issued + 43.9 * day), .grace)
+        XCTAssertEqual(lic.freshness(at: issued + 44.1 * day), .lapsed)
+    }
+
+    func testTokenWithoutExpCountsAs30DaysFromIssue() throws {
+        let lic = try XCTUnwrap(ProStore.verify(try token(issued: issued, exp: nil), publicKey: publicKey, device: device))
+        XCTAssertNil(lic.exp)
+        XCTAssertEqual(lic.expires, issued + 30 * day)
+        XCTAssertEqual(lic.freshness(at: issued + 25 * day), .renewSoon)
+    }
+
+    @MainActor func testFreshLicenceDoesNotCallHome() async throws {
+        let server = FakeServer()
+        let (pro, _) = store(token: try token(issued: issued, exp: issued + 30 * day), at: { self.issued + 2 * self.day }, server: server)
+        XCTAssertNotNil(pro.license)
+        let changed = await pro.refreshIfNeeded()
+        XCTAssertFalse(changed)
+        XCTAssertEqual(server.callCount, 0)
+    }
+
+    @MainActor func testRenewsInLastWeekAndReplacesToken() async throws {
+        let server = FakeServer()
+        let renewed = try token(issued: issued + 25 * day, exp: issued + 55 * day)
+        server.enqueue(.success(LicenseReply(status: 200, token: renewed)))
+        let (pro, storage) = store(token: try token(issued: issued, exp: issued + 30 * day), at: { self.issued + 25 * self.day }, server: server)
+        await pro.refreshIfNeeded()
+        XCTAssertEqual(server.calls.first?.path, "refresh")
+        XCTAssertEqual(storage.read("license"), renewed)
+        XCTAssertEqual(pro.license?.exp, issued + 55 * day)
+        // At most once a day.
+        await pro.refreshIfNeeded()
+        XCTAssertEqual(server.callCount, 1)
+    }
+
+    @MainActor func testOfflineKeepsProThroughGraceThenDrops() async throws {
+        var now = issued + 35 * day
+        let server = FakeServer()
+        let (pro, storage) = store(token: try token(issued: issued, exp: issued + 30 * day), at: { now }, server: server)
+        XCTAssertNotNil(pro.license, "past exp but inside the 14-day grace")
+        await pro.refreshIfNeeded()                                   // offline
+        XCTAssertNotNil(pro.license)
+        XCTAssertNotNil(storage.read("license"))
+
+        now = issued + 45 * day                                       // grace over, still offline
+        let changed = await pro.refreshIfNeeded()
+        XCTAssertTrue(changed)
+        XCTAssertNil(pro.license)
+        XCTAssertNotNil(storage.read("license"), "token kept so a later renewal can bring Pro back")
+        XCTAssertNil(pro.notice)
+
+        now = issued + 46 * day                                       // back online
+        server.enqueue(.success(LicenseReply(status: 200, token: try token(issued: now, exp: now + 30 * day))))
+        let back = await pro.refreshIfNeeded()
+        XCTAssertTrue(back)
+        XCTAssertNotNil(pro.license)
+    }
+
+    @MainActor func testLapsedLicenceIsOffAtLaunch() throws {
+        let (pro, _) = store(token: try token(issued: issued, exp: issued + 30 * day), at: { self.issued + 50 * self.day }, server: FakeServer())
+        XCTAssertNil(pro.license)
+    }
+
+    @MainActor func testServerErrorsKeepTheLicence() async throws {
+        var now = issued + 28 * day
+        let server = FakeServer()
+        server.enqueue(.success(LicenseReply(status: 502, error: "upstream_error")))
+        server.enqueue(.success(LicenseReply(status: 429, error: "rate_limited")))
+        let (pro, storage) = store(token: try token(issued: issued, exp: issued + 30 * day), at: { now }, server: server)
+        await pro.refreshIfNeeded()
+        now += day + 1
+        await pro.refreshIfNeeded()
+        XCTAssertEqual(server.callCount, 2)
+        XCTAssertNotNil(pro.license)
+        XCTAssertNotNil(storage.read("license"))
+    }
+
+    @MainActor func testRevokedRemovesLicenceWithNotice() async throws {
+        let server = FakeServer()
+        server.enqueue(.success(LicenseReply(status: 403, error: "revoked", message: "This licence was refunded or revoked.")))
+        let (pro, storage) = store(token: try token(issued: issued, exp: issued + 30 * day), at: { self.issued + 26 * self.day }, server: server)
+        let changed = await pro.refreshIfNeeded()
+        XCTAssertTrue(changed)
+        XCTAssertNil(pro.license)
+        XCTAssertNil(storage.read("license"))
+        XCTAssertTrue(pro.notice?.contains("refunded") == true)
+    }
+
+    @MainActor func testSeatsFullOffersResetAndDeactivateFailureExplains() async throws {
+        let server = FakeServer()
+        server.enqueue(.success(LicenseReply(status: 409, error: "seats_full")))
+        let (pro, _) = store(token: nil, at: { self.issued }, server: server)
+        await pro.activate(key: "GOBLE-AAAA-BBBB-CCCC-DDDD")
+        XCTAssertTrue(pro.offerReset)
+        XCTAssertTrue(pro.lastError?.contains("all its Macs") == true)
+
+        let server2 = FakeServer()                                     // /deactivate unreachable
+        let (pro2, storage2) = store(token: try token(issued: issued, exp: issued + 30 * day), at: { self.issued }, server: server2)
+        await pro2.deactivate()
+        XCTAssertNil(pro2.license)
+        XCTAssertNil(storage2.read("license"))
+        XCTAssertTrue(pro2.notice?.contains("Free my Macs") == true)
+    }
+
+    @MainActor func testOfflineAttemptsDontStartTheDailyThrottle() async throws {
+        var now = issued + 26 * day
+        let server = FakeServer()
+        let (pro, storage) = store(token: try token(issued: issued, exp: issued + 30 * day), at: { now }, server: server)
+        await pro.refreshIfNeeded()                                   // offline
+        XCTAssertNil(storage.read("lastRefresh"))
+        now += 60
+        server.enqueue(.success(LicenseReply(status: 200, token: try token(issued: now, exp: now + 30 * day))))
+        await pro.refreshIfNeeded()                                   // retried right away, renewed
+        XCTAssertEqual(server.callCount, 2)
+        XCTAssertNotNil(storage.read("lastRefresh"))
+        XCTAssertEqual(pro.license?.freshness(at: now), .fresh)
+    }
+
+    @MainActor func testLapsedLicenceIgnoresDailyThrottle() async throws {
+        let server = FakeServer()
+        server.enqueue(.success(LicenseReply(status: 502, error: "upstream_error")))
+        let storage = MemoryStore()
+        storage.write(String((issued + 50 * day).timeIntervalSince1970 - 60), for: "lastRefresh")
+        let (pro, _) = store(token: try token(issued: issued, exp: issued + 30 * day), at: { self.issued + 50 * self.day }, server: server, storage: storage)
+        await pro.refreshIfNeeded()
+        XCTAssertEqual(server.callCount, 1)
+        XCTAssertNil(pro.license)
+    }
+
+    @MainActor func testKeychainFailureIsReportedOnActivate() async throws {
+        let server = FakeServer()
+        server.enqueue(.success(LicenseReply(status: 200, token: try token(issued: issued, exp: issued + 30 * day))))
+        let storage = MemoryStore()
+        storage.failWrites = true
+        let (pro, _) = store(token: nil, at: { self.issued }, server: server, storage: storage)
+        await pro.activate(key: "GOBLE-AAAA-BBBB-CCCC-DDDD")
+        XCTAssertNil(pro.license)
+        XCTAssertEqual(pro.lastError, ProStore.keychainError)
+    }
+
+    func testErrorCodesMapToMessages() {
+        // Server-side key/config trouble must never cost a buyer their licence.
+        for code in ["invalid_token", "server_error", "upstream_error", "rate_limited"] {
+            XCTAssertFalse(ProStore.rejectingCodes.contains(code), code)
+        }
+        XCTAssertTrue(ProStore.message(for: LicenseReply(status: 429, error: "rate_limited")).contains("Too many"))
+        XCTAssertTrue(ProStore.message(for: LicenseReply(status: 403, error: "revoked")).contains("revoked"))
+        XCTAssertEqual(ProStore.message(for: LicenseReply(status: 418, error: "teapot", message: "Short and stout")), "Short and stout")
+    }
+}
+
+private extension Data {
+    var base64URL: String {
+        base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
     }
 }
 

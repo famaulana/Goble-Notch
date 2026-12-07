@@ -1,0 +1,66 @@
+# Tests the Goble Pro licence server (server/license-worker) on every push that touches it.
+# Deploying is manual only: Actions → "Licence server" → Run workflow → deploy = true.
+name: Licence server
+
+on:
+  push:
+    paths: ["server/license-worker/**", ".github/workflows/license-worker.yml"]
+  pull_request:
+    paths: ["server/license-worker/**", ".github/workflows/license-worker.yml"]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy to Cloudflare after the tests pass"
+        type: boolean
+        default: false
+      environment:
+        description: "Where to deploy"
+        type: choice
+        options: [production, staging]
+        default: production
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: server/license-worker
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/license-worker/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/license-worker/package-lock.json
+      - run: npm ci
+      - name: Apply D1 migrations and deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TARGET: ${{ inputs.environment }}
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            production) db=goble-license;         envflag=() ;;
+            staging)    db=goble-license-staging; envflag=(--env staging) ;;
+            *) echo "unknown environment: $TARGET" >&2; exit 1 ;;
+          esac
+          npx wrangler d1 migrations apply "$db" --remote ${envflag[@]+"${envflag[@]}"}
+          npx wrangler deploy ${envflag[@]+"${envflag[@]}"}

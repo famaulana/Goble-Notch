@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Creates the Ed25519 key pair that signs Goble Pro licences. Run ONCE, then:
 //   • paste PUBLIC into ProStore.publicKeyBase64 (GobleNotch/Core/Pro/ProStore.swift)
-//   • cd server/license-worker && wrangler secret put LICENSE_PRIVATE_KEY   (paste PRIVATE)
-//                                   wrangler secret put LICENSE_PUBLIC_KEY    (paste PUBLIC)
+//   • cd server/license-worker && npx wrangler secret put LICENSE_PRIVATE_KEY   (paste PRIVATE)
+//     (the Worker derives the public key from it; LICENSE_PUBLIC_KEY is optional)
+// Full runbook: docs/LICENSING.md
 // Keep the private key out of git and somewhere safe (a password manager).
 // Losing it means new licences can't be signed; leaking it means anyone can make them.
 import { generateKeyPairSync } from "node:crypto";

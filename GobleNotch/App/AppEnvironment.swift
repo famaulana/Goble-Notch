@@ -103,11 +103,12 @@ final class AppEnvironment {
                 self?.showToast("Your Pro trial ended. Everything free keeps working.")
             }
         }
+        refreshProLicence(after: .seconds(8))
         // Displays asleep / screen locked: stop background checks entirely, resume on return.
         EnergyMonitor.shared.onAwayChange = { [weak self] away in
             guard let self else { return }
             self.clipboard.setEnabled(!away && self.settings.clipboardEnabled)
-            if !away { self.music.resync(); self.sync.resume(); self.proStatusChanged() }
+            if !away { self.music.resync(); self.sync.resume(); self.proStatusChanged(); self.refreshProLicence(after: .seconds(5)) }
         }
     }
 
@@ -133,6 +134,16 @@ final class AppEnvironment {
             .filter { ear in EarSource(ear.priority).map { allowed.contains($0) } ?? true }
             .max { $0.priority < $1.priority }
             ?? EarState(priority: .idle, left: .none, right: .none)
+    }
+
+    /// Quiet licence renewal, well after launch so it never competes with the first frames.
+    /// ProStore only goes online in a licence's last week, at most once a day.
+    private func refreshProLicence(after delay: Duration) {
+        Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self else { return }
+            if await self.pro.refreshIfNeeded() { self.proStatusChanged() }
+        }
     }
 
     /// Pro turned on/off (trial started, key activated, trial over): start/stop Pro services.

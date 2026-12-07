@@ -6,6 +6,9 @@ import SwiftUI
 struct ProPane: View {
     @Environment(AppEnvironment.self) private var env
     @State private var key = ""
+    @State private var resetCode = ""
+    @State private var resendEmail = ""
+    @State private var showResend = false
 
     var body: some View {
         @Bindable var s = env.settings
@@ -59,9 +62,15 @@ struct ProPane: View {
                         .disabled(pro.busy)
                     }
                     Hint("Frees this Mac's seat so you can activate the key on another Mac. Pro turns off here.")
+                    if let notice = pro.notice {
+                        Text(notice).font(.caption).foregroundStyle(.orange)
+                    }
                 } header: { Text("Licence") }
             } else {
                 Section {
+                    if let notice = pro.notice {
+                        Label(notice, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                    }
                     HStack {
                         Link(destination: ProStore.buyGlobalURL) {
                             Label("Buy Pro · $12", systemImage: "creditcard")
@@ -82,8 +91,41 @@ struct ProPane: View {
                     if let error = pro.lastError {
                         Text(error).font(.caption).foregroundStyle(.red)
                     }
-                    Hint("Activation checks the key once. After that Goble never phones home.")
+                    if let info = pro.info {
+                        Text(info).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if pro.resetCodeSent {
+                        HStack {
+                            TextField("Reset code", text: $resetCode, prompt: Text("Code from the email, e.g. 7K2M-QX9P"))
+                                .textFieldStyle(.roundedBorder)
+                                .onSubmit(freeMacs)
+                            Button("Free my Macs", action: freeMacs)
+                                .disabled(pro.busy || resetCode.trimmingCharacters(in: .whitespaces).isEmpty)
+                            Button("Cancel") { resetCode = ""; pro.cancelReset() }.buttonStyle(.link)
+                        }
+                    } else if pro.offerReset {
+                        HStack {
+                            Button("Free my Macs…") { Task { await pro.requestReset(key: key) } }
+                                .disabled(pro.busy || key.trimmingCharacters(in: .whitespaces).isEmpty)
+                            Spacer()
+                        }
+                        Hint("Lost a Mac or can't open it? We'll email a one-time code to the address that bought this key. The code frees every Mac on the key, then this Mac activates.")
+                    }
+                    Hint("Activation checks the key once. Goble then renews it quietly about once a month, and keeps Pro on for two weeks if it can't reach the server.")
                 } header: { Text("Get Pro") }
+
+                Section {
+                    DisclosureGroup("Lost your key?", isExpanded: $showResend) {
+                        HStack {
+                            TextField("Email", text: $resendEmail, prompt: Text("The email you bought with"))
+                                .textFieldStyle(.roundedBorder)
+                                .onSubmit(sendKey)
+                            Button("Email my key", action: sendKey)
+                                .disabled(pro.busy || !resendEmail.contains("@"))
+                        }
+                        Hint("We'll send every Goble Pro key bought with that address. Bought with Lemon Squeezy? Your receipt email has the key too.")
+                    }
+                }
             }
 
             Section {
@@ -123,6 +165,19 @@ struct ProPane: View {
             await env.pro.activate(key: k)
             if env.pro.license != nil { key = ""; env.proStatusChanged() }
         }
+    }
+
+    private func freeMacs() {
+        let k = key, c = resetCode
+        Task {
+            await env.pro.reset(key: k, code: c)
+            if env.pro.license != nil { key = ""; resetCode = ""; env.proStatusChanged() }
+        }
+    }
+
+    private func sendKey() {
+        let e = resendEmail
+        Task { await env.pro.resend(email: e) }
     }
 }
 
