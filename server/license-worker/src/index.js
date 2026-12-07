@@ -111,7 +111,7 @@ const ROUTES = {
 async function rateLimit(env, request, ctx, name, subject) {
   const now = nowSeconds(env);
   const [perIP, perSubject] = LIMITS[name];
-  const ipOK = await db.hit(env, `${name}:ip:${clientIP(request)}`, perIP, HOUR, now);
+  const ipOK = await db.hit(env, `${name}:ip:${await clientIP(request, env)}`, perIP, HOUR, now);
   const subjectOK = subject ? await db.hit(env, `${name}:s:${String(subject).toLowerCase()}`, perSubject, HOUR, now) : true;
   if (Math.random() < 0.02) ctx?.waitUntil?.(db.pruneRateLimits(env, now).catch(() => {}));
   if (!ipOK || !subjectOK) throw new HttpError("rate_limited");

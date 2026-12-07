@@ -127,10 +127,10 @@ final class ProStore {
     static let trialDays = 14
 
     /// The Cloudflare Worker in server/license-worker. Change after deploying it.
-    nonisolated static let licenseServer = URL(string: "https://goble-license.famaulana.workers.dev")!
+    nonisolated static let licenseServer = URL(string: "https://licence.famaulana.com")!
     /// Ed25519 public key (raw 32 bytes, base64) printed by `node scripts/pro/make-license-keys.mjs`.
     /// scripts/pro/preflight.sh (run by scripts/release.sh) refuses to ship the placeholder.
-    nonisolated static let publicKeyBase64 = "REPLACE_WITH_PUBLIC_KEY_FROM_make-license-keys"
+    nonisolated static let publicKeyBase64 = "7TViEz7SvECrPfpzl27J0zij2WlV6zixrrTkrV1aQCw="
     static let buyGlobalURL = URL(string: "https://goble.lemonsqueezy.com/buy/pro")!
     static let buyIndonesiaURL = URL(string: "https://famaulana.myr.id/pl/goble-notch-pro")!
 

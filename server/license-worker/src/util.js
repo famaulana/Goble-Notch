@@ -147,6 +147,17 @@ export function isEmail(s) {
   return typeof s === "string" && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }
 
-export function clientIP(request) {
-  return request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For")?.split(",")[0].trim() || "unknown";
+/**
+ * The buyer's IP, for rate limits. Behind our VPS proxy (licence.famaulana.com → nginx → Worker)
+ * CF-Connecting-IP is the VPS, so the proxy sends the real IP in X-Goble-Client-IP together with
+ * X-Goble-Proxy = PROXY_SECRET. The header is trusted only when that secret matches.
+ */
+export async function clientIP(request, env = {}) {
+  const forwarded = request.headers.get("X-Goble-Client-IP");
+  const secret = request.headers.get("X-Goble-Proxy");
+  if (forwarded && secret && env.PROXY_SECRET && (await safeEqual(secret, env.PROXY_SECRET))) {
+    const ip = forwarded.split(",")[0].trim();
+    if (/^[0-9a-fA-F:.]{2,45}$/.test(ip)) return ip;
+  }
+  return request.headers.get("CF-Connecting-IP") || "unknown";
 }

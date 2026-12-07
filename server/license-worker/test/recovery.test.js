@@ -138,3 +138,22 @@ test("free my Macs: concurrent wrong guesses can't exceed the 5-attempt limit", 
     assert.equal(env.DB.rows("SELECT attempts FROM reset_codes")[0].attempts, 5);
     assert.equal((await call(env, "/reset", { body: { key, code } })).data.error, "invalid_code");
   }));
+
+test("rate limit behind the VPS proxy: real IP trusted only with the proxy secret", () =>
+  withMock(async () => {
+    const { env } = makeEnv({ PROXY_SECRET: "proxy-secret-123" });
+    const VPS = "187.77.117.222";
+    const viaProxy = (email, realIP, secret = "proxy-secret-123") =>
+      call(env, "/resend", { body: { email }, ip: VPS, headers: { "X-Goble-Proxy": secret, "X-Goble-Client-IP": realIP } });
+    // Different buyers behind the same proxy get their own per-IP limit (5/h).
+    for (let i = 0; i < 8; i++) assert.equal((await viaProxy(`p${i}@example.com`, `198.51.100.${i}`)).status, 200);
+    // One buyer still hits the per-IP limit.
+    for (let i = 0; i < 5; i++) await viaProxy(`q${i}@example.com`, "198.51.100.200");
+    assert.equal((await viaProxy("q9@example.com", "198.51.100.200")).status, 429);
+    // A wrong secret means the header is ignored: all such calls count against the caller's own IP.
+    const { env: env2 } = makeEnv({ PROXY_SECRET: "proxy-secret-123" });
+    const spoof = (email, fake) =>
+      call(env2, "/resend", { body: { email }, ip: "203.0.113.50", headers: { "X-Goble-Proxy": "wrong", "X-Goble-Client-IP": fake } });
+    for (let i = 0; i < 5; i++) assert.equal((await spoof(`s${i}@example.com`, `192.0.2.${i}`)).status, 200);
+    assert.equal((await spoof("s9@example.com", "192.0.2.99")).status, 429);
+  }));

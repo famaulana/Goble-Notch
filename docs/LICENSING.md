@@ -121,6 +121,7 @@ npx wrangler secret put MAYAR_API_KEY           # Mayar → Integration → API 
 npx wrangler secret put MAYAR_WEBHOOK_TOKEN     # random: openssl rand -hex 24
 npx wrangler secret put RESEND_API_KEY          # Resend → API Keys (sending access, famaulana.com)
 npx wrangler secret put ADMIN_TOKEN             # random: openssl rand -hex 32
+npx wrangler secret put PROXY_SECRET            # random: openssl rand -hex 32, same as the VPS nginx (server/proxy/)
 ```
 Add `--env staging` for staging. For `wrangler dev`, put the same names in
 `server/license-worker/.dev.vars` (git-ignored).
@@ -157,7 +158,7 @@ Add `--env staging` for staging. For `wrangler dev`, put the same names in
 npx wrangler deploy                 # or GitHub Actions → "Licence server" → Run workflow → deploy
 curl https://<worker>/health        # {"ok":true}
 ```
-Put the URL in `ProStore.licenseServer` if it isn't `https://goble-license.famaulana.workers.dev`.
+Apps use `https://licence.famaulana.com` (staging: `https://licence-staging.famaulana.com`): nginx on the VPS proxies to the Worker's workers.dev URL, because some Indonesian ISPs (e.g. XL) block `*.workers.dev` and famaulana.com DNS stays on Hostinger. Setup: `server/proxy/README.md` (needs the `PROXY_SECRET` secret). Store webhooks use the workers.dev URLs directly: `https://goble-license.farhanagungmaulana.workers.dev` (staging: `https://goble-license-staging.farhanagungmaulana.workers.dev`). `ProStore.licenseServer` must be the licence.famaulana.com URL.
 The Actions deploy job needs a `CLOUDFLARE_API_TOKEN` repo secret (Workers + D1 edit).
 
 ## Test mode end-to-end checklist
@@ -213,7 +214,7 @@ row, issue the key by hand with `ref` = `mayar:<transaction id>`. That is the sa
 webhook uses, so running it twice, or a late webhook arriving afterwards, never creates a second key:
 
 ```sh
-W=https://goble-license.famaulana.workers.dev; A="Authorization: Bearer $ADMIN_TOKEN"; J='Content-Type: application/json'
+W=https://licence.famaulana.com; A="Authorization: Bearer $ADMIN_TOKEN"; J='Content-Type: application/json'
 curl -X POST $W/admin/issue -H "$A" -H "$J" \
   -d '{"email":"buyer@example.com","plan":"pro","ref":"mayar:<transaction id>"}'
 ```
@@ -223,7 +224,7 @@ or use `/resend` with the buyer's email.
 ## Admin commands
 
 ```sh
-W=https://goble-license.famaulana.workers.dev
+W=https://licence.famaulana.com
 A="Authorization: Bearer $ADMIN_TOKEN"
 J='Content-Type: application/json'
 

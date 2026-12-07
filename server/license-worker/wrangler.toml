@@ -3,11 +3,16 @@ name = "goble-license"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+# Apps reach this Worker through https://licence.famaulana.com: nginx on our VPS proxies to
+# workers.dev (some Indonesian ISPs, e.g. XL, block *.workers.dev; famaulana.com DNS stays on
+# Hostinger). Store webhooks (Lemon Squeezy, Mayar) call workers.dev directly. See server/proxy/.
+workers_dev = true
+
 # wrangler d1 create goble-license   → paste the database_id below (REPLACE_ME until then)
 [[d1_databases]]
 binding = "DB"
 database_name = "goble-license"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "4342c57e-c722-4dea-9ed1-68a527b50eac"
 migrations_dir = "migrations"
 
 [vars]
@@ -37,6 +42,7 @@ MAYAR_TRANSACTION_PATH = "/hl/v1/transactions/{id}"
 #   MAYAR_API_KEY         Mayar API key (Integration → API Key)
 #   MAYAR_WEBHOOK_TOKEN   random string, also in the Mayar webhook URL (?token=…)
 #   RESEND_API_KEY        Resend API key (sending access)
+#   PROXY_SECRET          shared with the VPS nginx proxy (X-Goble-Proxy header)
 #   ADMIN_TOKEN           random string for /admin/* (Authorization: Bearer …)
 # Optional: LICENSE_PUBLIC_KEY (derived from the private key when unset).
 # Local dev: put the same names in .dev.vars (git-ignored).
@@ -44,11 +50,12 @@ MAYAR_TRANSACTION_PATH = "/hl/v1/transactions/{id}"
 # Staging: `wrangler deploy --env staging` → goble-license-staging, own D1, LS test mode, Mayar sandbox.
 [env.staging]
 name = "goble-license-staging"
+workers_dev = true
 
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "goble-license-staging"
-database_id = "REPLACE_WITH_STAGING_D1_DATABASE_ID"
+database_id = "6cf3e35b-32f2-41ed-8f14-b086f7159a5d"
 migrations_dir = "migrations"
 
 [env.staging.vars]
