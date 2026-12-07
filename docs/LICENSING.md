@@ -301,6 +301,11 @@ npx wrangler d1 execute goble-license --remote \
   header `X-Callback-Token` (per-merchant token; checked when `MAYAR_CALLBACK_TOKEN` is set).
   `parseMayarTransaction` reads this shape as is. Still to confirm: the transaction lookup API reply.
 
+- Creem (test mode, Indonesian buyer): `order.amount`/`currency` are the USD list price, but
+  `order.amount_paid` is in the charged currency (IDR minor units). The refund check only compares
+  amounts in the same currency (see `creemWebhook`). Confirm with a real full refund once Creem
+  allows it (test order refundable from 2026-12-14).
+
 ## Unconfirmed (check before launch)
 
 - **Mayar transaction re-fetch (launch blocker, see the checklist)**: endpoint `MAYAR_TRANSACTION_PATH` (default

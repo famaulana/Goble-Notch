@@ -582,12 +582,24 @@ async function creemWebhook(request, env) {
     if (!dispute) {
       if (obj.status != null && obj.status !== "succeeded") return done({ ignored: `refund ${obj.status}` });
       // Full refunds only; a partial refund (a goodwill discount) keeps the licence.
-      const paidTx = amount(obj.transaction?.amount_paid);
-      const refundedTx = amount(obj.transaction?.refunded_amount);
-      const paidOrder = amount(obj.order?.amount_paid);
+      // Careful with currencies: for a buyer charged in local currency (seen in test mode: an
+      // Indonesian buyer), order.amount / currency are the USD list price while amount_paid is
+      // in the charged currency (IDR). So only compare amounts that are in the same currency.
+      const tx = obj.transaction || {};
+      const order = obj.order || {};
+      const paidTx = amount(tx.amount_paid);
+      const refundedTx = amount(tx.refunded_amount);
+      const paidOrder = amount(order.amount_paid);
       const refund = amount(obj.refund_amount);
+      const refundCur = String(obj.refund_currency || "").toUpperCase();
+      const listCur = String(order.currency || tx.currency || "").toUpperCase();
+      const list = amount(order.amount ?? tx.amount);
+      const net = list != null ? list - (amount(order.discount_amount) || 0) : null; // price after discount, before tax
       const full =
-        (paidTx != null && refundedTx != null && refundedTx >= paidTx) || (paidOrder != null && refund != null && refund >= paidOrder);
+        tx.status === "refunded" || // Creem marks a fully refunded transaction
+        (paidTx != null && refundedTx != null && refundedTx >= paidTx) || // same object, same currency
+        (paidOrder != null && refund != null && refund >= paidOrder) || // refund in the charged currency
+        (refundCur && refundCur === listCur && net != null && net > 0 && refund != null && refund >= net); // refund in the list currency
       if (!full) return done({ ignored: "partial refund" });
     }
     const plan = creemPlan(idOf(obj.order?.product), env);

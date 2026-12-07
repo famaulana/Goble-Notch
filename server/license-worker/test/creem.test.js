@@ -264,3 +264,57 @@ test("Creem: dispute revokes the licence", async () => {
     fm.restore();
   }
 });
+
+test("Creem: buyer charged in IDR — full refund in USD or IDR revokes, partial keeps", async () => {
+  const { env } = creemEnv();
+  const fm = new FetchMock();
+  try {
+    resendStub(fm);
+    // Shape seen in test mode for an Indonesian buyer: list price USD, amount_paid in IDR minor units.
+    const idrOrder = { amount: 1200, currency: "USD", amount_paid: 22529193 };
+    for (const id of ["ord_idr1", "ord_idr2", "ord_idr3", "ord_idr4"]) await creemHook(env, checkout(id, { order: idrOrder }));
+    const refundEvt = (orderId, refund_amount, refund_currency, txExtra = {}) =>
+      evt("refund.created", {
+        id: `ref_${orderId}`,
+        status: "succeeded",
+        refund_amount,
+        refund_currency,
+        transaction: { id: `tran_${orderId}`, amount: 1200, amount_paid: 22529193, currency: "USD", status: "paid", order: orderId, ...txExtra },
+        order: { id: orderId, product: "prod_pro", ...idrOrder },
+      });
+    const status = (id) => env.DB.rows(`SELECT status FROM licenses WHERE order_ref = 'creem:${id}'`)[0].status;
+    await creemHook(env, refundEvt("ord_idr1", 1200, "USD")); // full, reported in USD
+    await creemHook(env, refundEvt("ord_idr2", 22529193, "IDR")); // full, reported in IDR
+    await creemHook(env, refundEvt("ord_idr3", 400, "USD")); // partial
+    await creemHook(env, refundEvt("ord_idr4", 1, "USD", { status: "refunded" })); // Creem says fully refunded
+    assert.equal(status("ord_idr1"), "revoked");
+    assert.equal(status("ord_idr2"), "revoked");
+    assert.equal(status("ord_idr3"), "active");
+    assert.equal(status("ord_idr4"), "revoked");
+  } finally {
+    fm.restore();
+  }
+});
+
+test("Creem: full refund of a GOBLEPRO-discounted order revokes", async () => {
+  const { env } = creemEnv();
+  const fm = new FetchMock();
+  try {
+    resendStub(fm);
+    await creemHook(env, checkout("ord_disc", { order: { amount: 1200, discount_amount: 300, amount_paid: 900, currency: "USD" } }));
+    await creemHook(
+      env,
+      evt("refund.created", {
+        id: "ref_disc",
+        status: "succeeded",
+        refund_amount: 900,
+        refund_currency: "USD",
+        transaction: { id: "tran_disc", amount_paid: 900, status: "paid", order: "ord_disc" },
+        order: { id: "ord_disc", product: "prod_pro", amount: 1200, discount_amount: 300, amount_paid: 900, currency: "USD" },
+      }),
+    );
+    assert.equal(env.DB.rows("SELECT status FROM licenses WHERE order_ref = 'creem:ord_disc'")[0].status, "revoked");
+  } finally {
+    fm.restore();
+  }
+});
