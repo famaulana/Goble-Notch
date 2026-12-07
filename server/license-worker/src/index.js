@@ -23,6 +23,7 @@ import * as db from "./db.js";
 import { licenseEmail, resendEmail, resetEmail, sendEmail, welcomeEmail } from "./email.js";
 import {
   UpstreamError,
+  debugLog,
   lemon,
   lemonKeyDisabled,
   lemonNotFound,
@@ -461,6 +462,8 @@ async function mayarWebhook(request, env, url) {
   } catch {
     return fail("bad_request");
   }
+  // Staging only (LOG_WEBHOOK_BODIES = "true"): shows Mayar's real payload in `wrangler tail`.
+  if (env.LOG_WEBHOOK_BODIES === "true") await debugLog(env, "mayar.webhook", JSON.stringify(body));
   const event = String(body?.event ?? body?.type ?? "");
   if (event !== "payment.received") return json({ ok: true, ignored: event || "no event" });
   const hinted = parseMayarTransaction(body);

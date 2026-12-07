@@ -70,4 +70,6 @@ LS_WELCOME_EMAIL = "false"
 MAYAR_PRO_PRODUCT_ID = "REPLACE_WITH_MAYAR_SANDBOX_PRO_PRODUCT_ID"
 MAYAR_SUPPORTER_PRODUCT_ID = "REPLACE_WITH_MAYAR_SANDBOX_SUPPORTER_PRODUCT_ID"
 MAYAR_API_BASE = "https://api.mayar.club"
+# Logs raw Mayar webhook bodies + transaction replies (contain buyer emails): staging only.
+LOG_WEBHOOK_BODIES = "true"
 MAYAR_TRANSACTION_PATH = "/hl/v1/transactions/{id}"

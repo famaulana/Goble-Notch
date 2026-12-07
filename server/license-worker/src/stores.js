@@ -91,9 +91,13 @@ export async function mayarFetchTransaction(id, env) {
   } catch (e) {
     throw new UpstreamError(`mayar transaction: ${e.message}`);
   }
+  const text = await res.text().catch(() => "");
+  if (env.LOG_WEBHOOK_BODIES === "true") await debugLog(env, `mayar.transaction ${res.status} ${path}`, text.slice(0, 8000));
   if (res.status === 404) return null;
   if (!res.ok) throw new UpstreamError(`mayar transaction: HTTP ${res.status}`);
-  return parseMayarTransaction(await res.json().catch(() => null));
+  let data = null;
+  try { data = JSON.parse(text); } catch {}
+  return parseMayarTransaction(data);
 }
 
 /**
@@ -167,4 +171,14 @@ export async function mayarVerifyNativeCode(licenseCode, env) {
     }
   }
   return null;
+}
+
+/** Staging diagnostics (LOG_WEBHOOK_BODIES = "true"): keep a raw payload in D1 debug_log. Never throws. */
+export async function debugLog(env, kind, body) {
+  console.log(kind, String(body).slice(0, 2000));
+  try {
+    await env.DB.prepare("INSERT INTO debug_log (at, kind, body) VALUES (?1, ?2, ?3)").bind(Date.now(), kind, String(body)).run();
+  } catch (e) {
+    console.error(`debug_log: ${e.message}`);
+  }
 }
