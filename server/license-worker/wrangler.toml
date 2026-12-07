@@ -19,7 +19,7 @@ migrations_dir = "migrations"
 APP_NAME = "Goble Notch"
 # Resend sender (domain must be verified in Resend) and the Reply-To for licence emails.
 EMAIL_FROM = "Goble Notch <pro@famaulana.com>"
-SUPPORT_EMAIL = "REPLACE_WITH_SUPPORT_EMAIL"
+SUPPORT_EMAIL = "support@famaulana.com"
 # Lemon Squeezy → Settings → Stores (store id) and Products → variant ids. REPLACE before deploy.
 LS_STORE_ID = "REPLACE_WITH_LS_STORE_ID"
 LS_PRO_VARIANT_ID = "REPLACE_WITH_LS_PRO_VARIANT_ID"
@@ -61,7 +61,7 @@ migrations_dir = "migrations"
 [env.staging.vars]
 APP_NAME = "Goble Notch"
 EMAIL_FROM = "Goble Notch <pro@famaulana.com>"
-SUPPORT_EMAIL = "REPLACE_WITH_SUPPORT_EMAIL"
+SUPPORT_EMAIL = "support@famaulana.com"
 LS_STORE_ID = "REPLACE_WITH_LS_STORE_ID"
 LS_PRO_VARIANT_ID = "REPLACE_WITH_LS_TEST_PRO_VARIANT_ID"
 LS_SUPPORTER_VARIANT_ID = "REPLACE_WITH_LS_TEST_SUPPORTER_VARIANT_ID"
