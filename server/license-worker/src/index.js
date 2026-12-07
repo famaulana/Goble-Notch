@@ -11,6 +11,7 @@
 // Store webhooks:
 //   POST /webhook/lemonsqueezy   (X-Signature: hex HMAC-SHA256 of the raw body)
 //   POST /webhook/mayar?token=…  (MAYAR_WEBHOOK_TOKEN)
+//   POST /webhook/creem          (creem-signature: hex HMAC-SHA256 of the raw body, CREEM_WEBHOOK_SECRET)
 // Admin (Authorization: Bearer ADMIN_TOKEN):
 //   GET  /admin/license?key=… | ?email=…
 //   POST /admin/revoke {key, reason} · /admin/unrevoke {key} · /admin/free {key}
@@ -23,6 +24,7 @@ import * as db from "./db.js";
 import { licenseEmail, resendEmail, resetEmail, sendEmail, welcomeEmail } from "./email.js";
 import {
   UpstreamError,
+  creemPlan,
   debugLog,
   lemon,
   lemonKeyDisabled,
@@ -77,6 +79,7 @@ export default {
       if (request.method !== "POST") return fail("not_found");
       if (path === "/webhook/lemonsqueezy") return await lemonWebhook(request, env);
       if (path === "/webhook/mayar") return await mayarWebhook(request, env, url);
+      if (path === "/webhook/creem") return await creemWebhook(request, env);
 
       const handler = ROUTES[path];
       if (!handler) return fail("not_found");
@@ -532,6 +535,122 @@ async function mayarWebhook(request, env, url) {
   return json({ ok: true });
 }
 
+// MARK: Creem webhook → our own GOBLE code + Resend email (global path; docs/LICENSING.md → Creem)
+//
+// Creem retries a failed delivery 5× over ~24 h with the same event id; a manual "resend" from the
+// dashboard gets a NEW event id, so minting is deduplicated on the order id (order_ref
+// 'creem:<ord_…>', unique for provider 'goble'), not only on the event id.
+
+const creemOrderRef = (orderId) => `creem:${orderId}`;
+const idOf = (v) => (v && typeof v === "object" ? v.id : v) ?? "";
+const amount = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+
+async function creemWebhook(request, env) {
+  if (!env.CREEM_WEBHOOK_SECRET) return fail("not_found"); // Creem not configured on this deployment
+  const raw = await request.text();
+  const sig = String(request.headers.get("creem-signature") || "").trim().toLowerCase();
+  if (!sig || !(await safeEqual(await hmacSha256Hex(env.CREEM_WEBHOOK_SECRET, raw), sig))) {
+    return fail("unauthorized", "Bad signature.");
+  }
+  // Staging only (LOG_WEBHOOK_BODIES = "true"): raw body, after the signature check.
+  if (env.LOG_WEBHOOK_BODIES === "true") await debugLog(env, "creem.webhook", raw.slice(0, 8000));
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return fail("bad_request");
+  }
+  const type = String(body?.eventType || "");
+  const obj = body?.object && typeof body.object === "object" ? body.object : {};
+  const eventId = `creem:${body?.id || `${type}:${obj.id ?? ""}`}`;
+  if (await db.eventSeen(env, eventId)) return json({ ok: true, duplicate: true });
+  const now = nowSeconds(env);
+  const done = async (extra = {}) => {
+    await db.markEvent(env, eventId, now);
+    return json({ ok: true, ...extra });
+  };
+
+  if (type === "checkout.completed") return creemCheckout(env, obj, now, done);
+
+  if (type === "refund.created" || type === "dispute.created") {
+    const dispute = type === "dispute.created";
+    const orderId = String(idOf(obj.transaction?.order) || idOf(obj.order) || "");
+    if (!orderId) {
+      console.error(`CREEM ${type} ${obj.id}: no order id in body; licence NOT revoked. Revoke by hand (/admin/revoke).`);
+      return done({ ignored: "no order id" });
+    }
+    if (!dispute) {
+      if (obj.status != null && obj.status !== "succeeded") return done({ ignored: `refund ${obj.status}` });
+      // Full refunds only; a partial refund (a goodwill discount) keeps the licence.
+      const paidTx = amount(obj.transaction?.amount_paid);
+      const refundedTx = amount(obj.transaction?.refunded_amount);
+      const paidOrder = amount(obj.order?.amount_paid);
+      const refund = amount(obj.refund_amount);
+      const full =
+        (paidTx != null && refundedTx != null && refundedTx >= paidTx) || (paidOrder != null && refund != null && refund >= paidOrder);
+      if (!full) return done({ ignored: "partial refund" });
+    }
+    const plan = creemPlan(idOf(obj.order?.product), env);
+    // Remember it first, so a checkout.completed that arrives later creates the licence revoked.
+    await db.upsertOrder(env, { id: creemOrderRef(orderId), provider: "creem", email: obj.customer?.email, plan, status: dispute ? "disputed" : "refunded" }, now);
+    await env.DB.prepare(
+      "UPDATE licenses SET status = 'revoked', revoked_at = ?2, revoke_reason = ?3 WHERE provider = 'goble' AND order_ref = ?1 AND status <> 'revoked'",
+    )
+      .bind(creemOrderRef(orderId), now, dispute ? "creem dispute" : "creem refund")
+      .run();
+    return done();
+  }
+
+  return done({ ignored: type || "no event" });
+}
+
+async function creemCheckout(env, obj, now, done) {
+  const order = obj.order && typeof obj.order === "object" ? obj.order : {};
+  const orderId = String(order.id || "");
+  if (!orderId) {
+    console.error(`CREEM WEBHOOK NOT PROCESSED (will retry) checkout=${obj.id}: no order id in body.`);
+    return fail("server_error", "No order id; retry later."); // 5xx: a paid buyer must never be dropped
+  }
+  if (order.status !== "paid" || (obj.status != null && obj.status !== "completed")) {
+    return done({ ignored: "not paid" });
+  }
+  const orderRef = creemOrderRef(orderId);
+  const byOrder = () => env.DB.prepare("SELECT * FROM licenses WHERE provider = 'goble' AND order_ref = ?1").bind(orderRef).first();
+
+  let lic = await byOrder();
+  if (lic?.email_sent_at) return done({ duplicate: true });
+  if (!lic) {
+    const plan = creemPlan(idOf(order.product) || idOf(obj.product), env);
+    if (!plan) return done({ ignored: "other product" });
+    const email = String(obj.customer?.email || "").trim().toLowerCase();
+    if (!isEmail(email)) {
+      console.error(`CREEM WEBHOOK NOT PROCESSED (will retry) order=${orderId}: no customer email.`);
+      return fail("server_error", "No customer email; retry later.");
+    }
+    if (Number(obj.units) > 1) console.warn(`creem order ${orderId}: units=${obj.units}; issuing ONE ${plan} licence`);
+    // One statement: unique (order_ref) for provider 'goble' stops a second code, and a refund or
+    // dispute already recorded for this order makes the licence start revoked.
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO licenses (key, provider, plan, seats, email, order_ref, status, revoked_at, revoke_reason, created_at)
+       SELECT ?1, 'goble', ?2, ?3, ?4, ?5,
+         CASE WHEN o.status IN ('refunded', 'disputed') THEN 'revoked' ELSE 'active' END,
+         CASE WHEN o.status IN ('refunded', 'disputed') THEN ?6 END,
+         CASE o.status WHEN 'refunded' THEN 'creem refund' WHEN 'disputed' THEN 'creem dispute' END,
+         ?6
+       FROM (SELECT 1) LEFT JOIN orders o ON o.id = ?5`,
+    )
+      .bind(generateCode(), plan, SEATS[plan], email, orderRef, now)
+      .run();
+    lic = await byOrder();
+    if (!lic) throw new Error(`creem ${orderId}: licence row missing after insert`);
+  }
+  if (lic.status !== "active") return done({ ignored: "revoked" });
+  const sent = await sendEmail(env, { to: lic.email, ...licenseEmail(env, lic), idempotencyKey: `creem-${orderId}` });
+  if (!sent) return fail("server_error", "Licence email not sent yet; please retry."); // 500 → Creem retries
+  await env.DB.prepare("UPDATE licenses SET email_sent_at = ?2 WHERE key = ?1").bind(lic.key, now).run();
+  return done();
+}
+
 // MARK: Admin
 
 async function admin(request, env, url, path) {
@@ -581,10 +700,10 @@ async function admin(request, env, url, path) {
     const email = String(body.email || "").trim().toLowerCase();
     const plan = body.plan === "supporter" ? "supporter" : "pro";
     if (!isEmail(email)) return fail("bad_request", "email required");
-    // ref "mayar:<transaction id>" is kept as-is so a late Mayar webhook for that transaction finds
+    // ref "mayar:<transaction id>" or "creem:<order id>" is kept as-is so a late Mayar webhook for that transaction finds
     // this key instead of minting another (reconciliation, docs/LICENSING.md).
     const ref = String(body.ref || "");
-    const orderRef = /^mayar:./.test(ref) ? ref : `admin:${ref || hex(crypto.getRandomValues(new Uint8Array(8)))}`;
+    const orderRef = /^(mayar|creem):./.test(ref) ? ref : `admin:${ref || hex(crypto.getRandomValues(new Uint8Array(8)))}`;
     await env.DB.prepare(
       `INSERT OR IGNORE INTO licenses (key, provider, plan, seats, email, order_ref, status, created_at)
        VALUES (?1, 'goble', ?2, ?3, ?4, ?5, 'active', ?6)`,

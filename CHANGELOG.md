@@ -12,7 +12,7 @@
 - **More games**: Catch and Hop, with their own high scores.
 - **Glass themes**: Honey, Ocean, Rose, Forest, Grape, Midnight.
 - **Sync**: settings, pet, theme, bubbles and presets through iCloud Drive.
-- Settings → Goble Pro: trial, licence key (Lemon Squeezy or Mayar/QRIS), "Move to another Mac". The key is checked once; the signed licence is verified offline after that.
+- Settings → Goble Pro: trial, licence key (Creem or Mayar/QRIS), "Move to another Mac". The key is checked once; the signed licence is verified offline after that.
 
 **New for everyone (free)**
 - **Notifications in the notch**: other apps' notifications (WhatsApp, Slack, Mail, Reminders…) show as a glass card under the closed notch and on a new Notifications page; click one to open its app. Turn on Do Not Disturb to stop the macOS banners and get them only in the notch. Needs Full Disk Access (read-only; nothing is saved or sent). Per-app on/off in Settings → Notifications.

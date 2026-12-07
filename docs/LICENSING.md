@@ -1,12 +1,19 @@
 # Goble Pro licensing runbook
 
 Fully automated: buyers get a key by email, activate in the app, move or free their Macs, and
-recover lost keys without you touching anything. You only act on Mayar refunds (one admin call).
+recover lost keys without you touching anything. You only act on Mayar refunds (one admin call);
+Creem refunds and disputes revoke automatically.
 
 - Server: `server/license-worker/` (Cloudflare Worker + D1, plain JS). Tests: `npm test` there.
 - App: `GobleNotch/Core/Pro/ProStore.swift`, Settings UI in `GobleNotch/Settings/ProPanes.swift`.
 
 ## Architecture
+
+Stores: **Creem** (merchant of record, cards, global; the default buy path), **Mayar** (Indonesia,
+QRIS) and **Lemon Squeezy** (legacy: the handler stays for any LS keys sold earlier; LS is no
+longer linked from the app or the website). Creem and Mayar purchases both get our own
+`GOBLE-…` code by email. The diagram below predates Creem: a Creem purchase follows the Mayar
+path on the right (`POST /webhook/creem` → Worker → Resend), without the re-fetch.
 
 ```
                  ┌──────────── Lemon Squeezy (cards/PayPal, global) ───────────┐
@@ -51,7 +58,25 @@ so the problem is on the server and the buyer keeps Pro.
 
 ### Flow per store
 
-**Lemon Squeezy (global).** LS generates the key and emails it in its receipt. Webhooks record the
+**Creem (global, merchant of record).** `POST /webhook/creem`, signed with `creem-signature` = hex
+HMAC-SHA256 of the raw body using `CREEM_WEBHOOK_SECRET` (wrong/missing → 401; secret unset → 404,
+i.e. the endpoint is off). Every event id is recorded in `webhook_events` (`creem:<evt id>`).
+- `checkout.completed` with `order.status = "paid"` (and checkout `status = "completed"`) → plan from
+  `order.product` (fallback `product.id`) via `CREEM_PRO_PRODUCT_ID` / `CREEM_SUPPORTER_PRODUCT_ID`
+  (other products → 200 ignored) → one `GOBLE-…` code per order, `order_ref = creem:<ord_…>`
+  (unique, so Creem's automatic retries *and* a manual "resend" from the dashboard, which gets a new
+  event id, can't mint a second code) → licence email via Resend with
+  `Idempotency-Key: creem-<ord_…>`. Email failure or a missing customer email → 5xx and Creem retries
+  (5 tries over ~24 h). `units > 1` still gets one licence (logged as a warning). Creem's own
+  `license_keys` in the payload are ignored.
+- `refund.created`, full refunds only (`transaction.refunded_amount >= transaction.amount_paid`, or
+  `refund_amount >= order.amount_paid`) → revokes the order's licence (`creem refund`). Partial
+  refunds keep it. A refund that arrives before its checkout is remembered in `orders`
+  (`creem:<ord_…>`), so the later checkout creates the licence already revoked and sends no email.
+- `dispute.created` → revokes the licence (`creem dispute`), same before/after ordering.
+- Anything else → 200 ignored.
+
+**Lemon Squeezy (legacy).** LS generates the key and emails it in its receipt. Webhooks record the
 key, buyer email and plan in D1 (so `/resend` and "free my Macs" work for LS keys too, and refunds
 can find the key). `/activate` calls LS `activate` (LS enforces 2 / 5 activations), stores the
 instance in `activations`, and checks our revocations + refunded orders. `/refresh` calls LS
@@ -116,7 +141,8 @@ npx wrangler d1 migrations apply goble-license-staging --remote --env staging
 ### 3. Secrets (exact names)
 ```sh
 npx wrangler secret put LICENSE_PRIVATE_KEY     # PRIVATE from step 1
-npx wrangler secret put LS_WEBHOOK_SECRET       # the signing secret you type in LS (step 5)
+npx wrangler secret put CREEM_WEBHOOK_SECRET    # Creem → Developers → Webhooks → signing secret (step 5)
+npx wrangler secret put LS_WEBHOOK_SECRET       # legacy LS only: the signing secret you type in LS (step 5b)
 npx wrangler secret put MAYAR_API_KEY           # Mayar → Integration → API Key
 npx wrangler secret put MAYAR_WEBHOOK_TOKEN     # random: openssl rand -hex 24
 npx wrangler secret put RESEND_API_KEY          # Resend → API Keys (sending access, famaulana.com)
@@ -135,7 +161,26 @@ Add `--env staging` for staging. For `wrangler dev`, put the same names in
    `v=DMARC1; p=none; rua=mailto:<your address>` (tighten to `quarantine` later).
 4. Set `EMAIL_FROM` (e.g. `Goble Notch <pro@famaulana.com>`) and `SUPPORT_EMAIL` in `wrangler.toml`.
 
-### 5. Lemon Squeezy
+### 5. Creem (global)
+1. Two one-time products: **Pro** (`prod_38FVcC98AUueKOlQdKrE6g`) and **Supporter**
+   (`prod_7TDBvccDHS7aTTP7HgPVQf`). Their ids are `CREEM_PRO_PRODUCT_ID` /
+   `CREEM_SUPPORTER_PRODUCT_ID` in `wrangler.toml` (staging: the test-mode product ids).
+2. Turn **off** Creem's own **license key** feature on both products (buyers would otherwise get a
+   Creem key that the app doesn't accept, next to our `GOBLE-…` code).
+3. Creem dashboard → Developers / Settings → **Webhooks** → add
+   `https://goble-license.farhanagungmaulana.workers.dev/webhook/creem`
+   (staging: `https://goble-license-staging.farhanagungmaulana.workers.dev/webhook/creem`), events
+   **checkout.completed**, **refund.created**, **dispute.created**.
+4. Copy the webhook's signing secret into `npx wrangler secret put CREEM_WEBHOOK_SECRET`
+   (`--env staging` for the test-mode webhook; test and live modes have separate secrets).
+5. Payment links: `https://www.creem.io/payment/<product id>` (test mode:
+   `https://www.creem.io/test/payment/<product id>`) → `ProStore.buyGlobalURL` /
+   `ProStore.buySupporterGlobalURL` and `website/index.html`. A plain payment link can't pre-fill a
+   discount code; buyers type the launch code **GOBLEPRO** at checkout (the website says so).
+6. Test with Creem **test mode**: buy with a test card, or use **Send test event** on the webhook,
+   while `npx wrangler tail --env staging` is open.
+
+### 5b. Lemon Squeezy (legacy, only for keys already sold)
 1. Product **Goble Notch Pro**, variants **Pro** and **Supporter**. On each variant enable
    **Generate license keys**, activation limit **2** (Pro) / **5** (Supporter), no expiry.
 2. `wrangler.toml`: `LS_STORE_ID`, `LS_PRO_VARIANT_ID`, `LS_SUPPORTER_VARIANT_ID`
@@ -143,7 +188,7 @@ Add `--env staging` for staging. For `wrangler dev`, put the same names in
 3. Settings → Webhooks → add `https://<worker>/webhook/lemonsqueezy`, signing secret = the
    `LS_WEBHOOK_SECRET` value, events: **order_created**, **license_key_created**, **order_refunded**.
 4. Optional: `LS_WELCOME_EMAIL = "true"` sends our own instructions email too (LS already emails the key).
-5. Checkout links → `ProStore.buyGlobalURL` and `website/index.html` (buy buttons).
+5. No longer linked: `ProStore.buyGlobalURL` and `website/index.html` point to Creem (step 5).
 
 ### 6. Mayar
 1. Two products (Pro Rp 99.000, Supporter Rp 299.000). Put their product ids in
@@ -167,7 +212,12 @@ The Actions deploy job needs a `CLOUDFLARE_API_TOKEN` repo secret (Workers + D1 
 Run against staging (`wrangler deploy --env staging`) with `npx wrangler tail --env staging` open.
 
 - [ ] `curl <staging>/health` → `{"ok":true}`.
-- [ ] **LS test mode**: buy Pro with card `4242 4242 4242 4242`. Tail shows `order_created` and
+- [ ] **Creem test mode** (staging product ids, test-mode webhook secret): buy Pro via
+      `https://www.creem.io/test/payment/<test pro id>` → tail shows `checkout.completed` → 200 and
+      a `GOBLE-…` email arrives. Re-send the event from Creem's dashboard → no second code or email.
+      Buy with code GOBLEPRO → still Pro. Refund it in Creem → `refund.created` → `/admin/license`
+      shows `revoked`.
+- [ ] **LS test mode** (legacy, only if LS is still configured): buy Pro with card `4242 4242 4242 4242`. Tail shows `order_created` and
       `license_key_created` → 200. `GET /admin/license?key=<key>` shows the row with the right plan.
 - [ ] Activate the LS key in a Release build pointed at staging; activate a 2nd Mac; 3rd →
       "already active on all its Macs" + **Free my Macs** button.
@@ -189,6 +239,9 @@ Run against staging (`wrangler deploy --env staging`) with `npx wrangler tail --
 
 ## Refunds
 
+- **Creem:** refund in Creem. The `refund.created` webhook revokes the code automatically (full
+  refunds only); a dispute/chargeback (`dispute.created`) revokes it too. Each Mac drops Pro at its
+  next renewal. If you settle a dispute in the buyer's favour, `/admin/unrevoke` the key.
 - **Lemon Squeezy:** refund in LS. The `order_refunded` webhook revokes the key automatically;
   each Mac drops Pro at its next renewal (within ~30 days) with a notice in Settings.
 - **Mayar:** Mayar has no refund webhook. Refund in the Mayar dashboard, then:
@@ -257,6 +310,12 @@ npx wrangler d1 execute goble-license --remote \
   `customerEmail`/`customer.email`). The same parser reads the transaction id from the webhook
   body (`data.id` or `data.transactionId`). Confirm with the sandbox.
 - **Mayar webhook event name**: assumed `payment.received` in `event` (or `type`).
+- **Creem payloads**: built from docs.creem.io (webhooks page), not yet from a live delivery. Assumed
+  `eventType`, `id`, `object.order.{id,status,product,amount_paid}`, `object.status`,
+  `object.customer.email`, `object.product.id`; refunds `object.transaction.{order,amount_paid,
+  refunded_amount}`, `object.refund_amount`, `object.order.{id,amount_paid}`; disputes
+  `object.transaction.order` or `object.order.id`. Check one real test-mode delivery of each
+  (staging `LOG_WEBHOOK_BODIES` logs the raw body to `debug_log` after the signature check).
 - **Lemon Squeezy payloads**: assumed `meta.event_name`, `data.id`, `data.attributes.store_id`,
   `first_order_item.variant_id`, `user_email`, `refunded`/`status` on orders, and `key`,
   `order_id`, `activation_limit`, `status`/`disabled` on license keys. LS License API replies are

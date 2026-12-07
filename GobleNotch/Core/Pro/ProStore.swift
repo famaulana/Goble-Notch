@@ -131,7 +131,9 @@ final class ProStore {
     /// Ed25519 public key (raw 32 bytes, base64) printed by `node scripts/pro/make-license-keys.mjs`.
     /// scripts/pro/preflight.sh (run by scripts/release.sh) refuses to ship the placeholder.
     nonisolated static let publicKeyBase64 = "7TViEz7SvECrPfpzl27J0zij2WlV6zixrrTkrV1aQCw="
-    static let buyGlobalURL = URL(string: "https://goble.lemonsqueezy.com/buy/pro")!
+    /// Creem (merchant of record) payment links; the Worker's /webhook/creem mints and emails the GOBLE code.
+    static let buyGlobalURL = URL(string: "https://www.creem.io/payment/prod_38FVcC98AUueKOlQdKrE6g")!
+    static let buySupporterGlobalURL = URL(string: "https://www.creem.io/payment/prod_7TDBvccDHS7aTTP7HgPVQf")!
     static let buyIndonesiaURL = URL(string: "https://famaulana.myr.id/pl/goble-notch-pro")!
 
     /// Lets App Intents and other non-view code ask "is Pro on?".

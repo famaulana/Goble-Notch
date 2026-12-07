@@ -1,4 +1,4 @@
-// Calls to the stores: Lemon Squeezy's public License API and Mayar's API.
+// Calls to the stores: Lemon Squeezy's public License API and Mayar's API (plus Creem plan mapping).
 // Every function here returns plain data; HTTP/network failures throw UpstreamError so the
 // caller can answer `upstream_error` (the app treats that like being offline, never as revoked).
 
@@ -72,6 +72,16 @@ export function mayarPlan(productId, env) {
   const p = String(productId ?? "");
   if (p && p === String(env.MAYAR_SUPPORTER_PRODUCT_ID || "")) return "supporter";
   if (p && p === String(env.MAYAR_PRO_PRODUCT_ID || "")) return "pro";
+  return null;
+}
+
+// MARK: Creem (merchant of record; webhooks only, no API calls needed)
+
+/** Plan for a Creem product id (CREEM_PRO_PRODUCT_ID / CREEM_SUPPORTER_PRODUCT_ID), or null. */
+export function creemPlan(productId, env) {
+  const p = String(productId ?? "");
+  if (p && p === String(env.CREEM_SUPPORTER_PRODUCT_ID || "")) return "supporter";
+  if (p && p === String(env.CREEM_PRO_PRODUCT_ID || "")) return "pro";
   return null;
 }
 

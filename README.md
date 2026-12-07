@@ -258,7 +258,7 @@ Click the status pill at the left of the header → choose **5, 15, 25 or 50 min
 | **Pro** | **$12** · Rp 99.000 (launch: $9 · Rp 79.000) | 2 |
 | **Supporter** | $29 · Rp 299.000 · golden Pip + your name in the credits | 5 |
 
-One-time, no subscription, includes every 1.x and 2.x update. **Try every Pro feature free for 14 days**: no account, no card. When the trial ends, everything free keeps working and you get one quiet note, never a nag. Pay by card or PayPal (Lemon Squeezy), or **QRIS / e-wallet** (Mayar).
+One-time, no subscription, includes every 1.x and 2.x update. **Try every Pro feature free for 14 days**: no account, no card. When the trial ends, everything free keeps working and you get one quiet note, never a nag. Pay by card (Creem), or **QRIS / e-wallet** (Mayar).
 
 Activation checks your key once, then Goble never phones home. Building from source? Debug builds have Pro on, and you're welcome to use it. Pro exists for people who want the signed app and want to fund the work.
 

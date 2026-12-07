@@ -2,7 +2,7 @@
 
 `https://licence.famaulana.com` → nginx on the VPS (187.77.117.222) → the Worker on `*.workers.dev`.
 Some Indonesian ISPs (e.g. XL) block `*.workers.dev`, and `famaulana.com` DNS stays on Hostinger,
-so the app never calls workers.dev directly. Lemon Squeezy / Mayar webhooks still call workers.dev
+so the app never calls workers.dev directly. Creem / Mayar / Lemon Squeezy webhooks still call workers.dev
 directly (their servers aren't behind those ISPs), so payments keep working if the VPS is down;
 apps keep Pro offline for the licence's 30 days + 14 days grace.
 
