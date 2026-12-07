@@ -56,7 +56,10 @@ struct NotchRootView: View {
     @ViewBuilder
     private func root(_ lv: LiquidPulse.Values) -> some View {
         let g = model.geometry
-        let shape = currentShape.sagging(lv.sag)
+        // Walks every feature: compute once per frame and hand it to everything below.
+        let ear = env.currentEar
+        let earsWidth = earsWidth(for: ear)
+        let shape = currentShape(earsWidth: earsWidth).sagging(lv.sag)
         let open = model.presentation != .closed
 
         ZStack(alignment: .top) {
@@ -90,20 +93,19 @@ struct NotchRootView: View {
             }
         }
         .frame(width: g.panelFrame.width, height: g.panelFrame.height, alignment: .top)
-        .overlay(alignment: .topLeading) { menuBarPet }
+        .overlay(alignment: .topLeading) { menuBarPet(ear) }
         .overlay(alignment: .top) { toast }
         .overlay(alignment: .top) { notificationPeek }
         .notchAnimation(.notch, value: model.presentation)
         .notchAnimation(.notch, value: model.bodyHeight)
-        .notchAnimation(.notch, value: env.currentEar.priority)
+        .notchAnimation(.notch, value: ear.priority)
         .preferredColorScheme(.dark)
         .environment(model)   // pages can hold the notch open while a popover is shown
     }
 
     // MARK: Shape
 
-    private var earsWidth: CGFloat {
-        let ear = env.currentEar
+    private func earsWidth(for ear: EarState) -> CGFloat {
         let hasEars = ear.left != .none || ear.right != .none
         return model.geometry.closedSize.width + (hasEars ? 2 * Tokens.Size.earWidth : 0)
     }
@@ -111,7 +113,7 @@ struct NotchRootView: View {
     /// Closed content area = exactly the notch height. Nothing hangs below it.
     private var closedHeight: CGFloat { model.geometry.closedSize.height }
 
-    private var currentShape: NotchShape {
+    private func currentShape(earsWidth: CGFloat) -> NotchShape {
         switch model.presentation {
         case .closed:
             // Anticipation: the closed notch "breathes" out a little while the cursor is on it.
@@ -128,17 +130,17 @@ struct NotchRootView: View {
     /// Walk strip just left of the shape's outer edge (incl. its top shoulder), vertically
     /// centred on the menu bar. Moves outward with the ears via the same spring; hidden while open.
     @ViewBuilder
-    private var menuBarPet: some View {
+    private func menuBarPet(_ ear: EarState) -> some View {
         if model.showsPet {
             let g = model.geometry
             // Only things that are actively happening make the pet wander (not "files on the shelf").
-            let live = env.currentEar.priority >= .timer
+            let live = ear.priority >= .timer
             let h = PetSpriteView.height(for: Tokens.Pet.menuBarSize)
             MenuBarPetView(brain: model.petBrain, look: env.settings.petLook, live: live, agent: agentSignal)
                 .frame(width: Tokens.Pet.walkWidth, height: h)
                 .contentShape(Rectangle())
                 .onTapGesture { model.petTapped() }
-                .offset(x: model.petStripLocalX, y: max(0, (g.closedSize.height - h) / 2))
+                .offset(x: model.petStripLocalX(closedWidth: model.closedWidth(for: ear)), y: max(0, (g.closedSize.height - h) / 2))
                 .opacity(model.presentation == .closed ? 1 : 0)
                 .animation(.notchQuick, value: model.presentation)
                 .allowsHitTesting(model.presentation == .closed)

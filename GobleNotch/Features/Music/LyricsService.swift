@@ -23,7 +23,10 @@ final class LyricsService {
     private(set) var lyrics: Lyrics = .notFound
     @ObservationIgnored private var currentKey: String?
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// Small in-memory LRU over the disk cache (which stays unbounded as before).
     @ObservationIgnored private var memory: [String: Lyrics] = [:]
+    @ObservationIgnored private var memoryOrder: [String] = []
+    static let memoryLimit = 20
 
     func load(for np: NowPlaying?) {
         guard let np, !np.title.isEmpty else {
@@ -36,7 +39,7 @@ final class LyricsService {
         currentKey = key
         task?.cancel()
         if let hit = memory[key] ?? Self.readCache(key) {
-            memory[key] = hit
+            remember(key, hit)
             lyrics = hit
             return
         }
@@ -45,10 +48,17 @@ final class LyricsService {
         task = Task { [weak self] in
             let result = await Self.fetch(artist: artist, title: title, album: album, duration: duration)
             guard !Task.isCancelled, let self, self.currentKey == key else { return }
-            self.memory[key] = result
+            self.remember(key, result)
             self.lyrics = result
             Self.writeCache(key, result)
         }
+    }
+
+    private func remember(_ key: String, _ value: Lyrics) {
+        memory[key] = value
+        memoryOrder.removeAll { $0 == key }
+        memoryOrder.append(key)
+        while memoryOrder.count > Self.memoryLimit { memory[memoryOrder.removeFirst()] = nil }
     }
 
     /// Index of the line being sung at `position` (nil before the first line).

@@ -67,19 +67,30 @@ final class ColorPickerStore {
 /// The Widgets page feature: owns the four widget models and their lifecycle.
 @MainActor
 final class WidgetsHub: NotchFeature {
-    let weather = WeatherService()
-    let stats = SystemStats()
-    let notes = NotesStore()
-    let colors = ColorPickerStore()
+    // Lazy: nothing (notes file read, location manager, stats) is created until the
+    // Widgets page or Settings first needs it.
+    private(set) lazy var weather: WeatherService = {
+        let w = WeatherService()
+        w.settings = settings
+        return w
+    }()
+    private(set) lazy var stats = SystemStats()
+    private(set) lazy var notes = NotesStore()
+    private(set) lazy var colors = ColorPickerStore()
+    private weak var settings: AppSettings?
 
     var page: PageID? { .widgets }
 
-    func configure(settings: AppSettings) { weather.settings = settings }
+    func configure(settings: AppSettings) { self.settings = settings }
 
     func pageWillAppear() {
         stats.start()
+        weather.pageActive = true
         weather.refreshIfStale()
     }
 
-    func pageDidDisappear() { stats.stop() }
+    func pageDidDisappear() {
+        stats.stop()
+        weather.pageActive = false
+    }
 }

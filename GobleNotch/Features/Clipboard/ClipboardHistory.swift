@@ -52,15 +52,24 @@ final class ClipboardHistory: NotchFeature {
 
     func start() {
         Self.removeLeftoverImages()
+        // Don't create a timer that setEnabled(false) would cancel right away at launch.
+        if env?.settings.clipboardEnabled ?? true { startTimer() }
+    }
+
+    func setEnabled(_ enabled: Bool) {
+        if enabled {
+            // Re-enabling (e.g. on screen unlock) must not delete images the history still shows.
+            if timer == nil { Self.removeLeftoverImages(keeping: imageURLs); startTimer() }
+        } else { timer?.cancel(); timer = nil }
+    }
+
+    private func startTimer() {
+        guard timer == nil else { return }
         let t = DispatchSource.makeTimerSource(queue: .main)
         t.schedule(deadline: .now() + 1, repeating: .milliseconds(750), leeway: .milliseconds(500))
         t.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.check() } }
         t.resume()
         timer = t
-    }
-
-    func setEnabled(_ enabled: Bool) {
-        if enabled { if timer == nil { start() } } else { timer?.cancel(); timer = nil }
     }
 
     private func check() {
@@ -148,9 +157,16 @@ final class ClipboardHistory: NotchFeature {
     }
 
     /// History lives in memory only, so image files from a previous run are orphans.
-    nonisolated private static func removeLeftoverImages() {
+    /// Image files still referenced by history entries.
+    private var imageURLs: Set<URL> {
+        Set(entries.compactMap { if case .image(let u) = $0.kind { u.standardizedFileURL } else { nil } })
+    }
+
+    /// Deletes stored images that no history entry points to (at launch: all of them).
+    nonisolated private static func removeLeftoverImages(keeping keep: Set<URL> = []) {
         let fm = FileManager.default
-        for f in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] {
+        for f in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        where !keep.contains(f.standardizedFileURL) {
             try? fm.removeItem(at: f)
         }
     }

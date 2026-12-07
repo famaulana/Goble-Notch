@@ -45,6 +45,8 @@ final class NotificationMirror: NotchFeature {
     @ObservationIgnored private var pending: Task<Void, Never>?
     @ObservationIgnored private var flashTask: Task<Void, Never>?
     @ObservationIgnored private var icons: [String: NSImage] = [:]
+    /// Bumped on every reconcile; a probe that finishes after a newer reconcile is dropped.
+    @ObservationIgnored private var generation = 0
 
     static let maxItems = 40
     static let flashSeconds = 6.0
@@ -62,17 +64,27 @@ final class NotificationMirror: NotchFeature {
     func pageWillAppear() { if status == .needsAccess { reconcile() } }
 
     /// Start or stop to match Settings; also re-checks Full Disk Access.
+    /// The SQLite probe runs off the main thread, once per candidate path.
     func reconcile() {
         stop()
+        generation += 1
+        let gen = generation
         guard env?.settings.notificationsEnabled == true else { status = .off; return }
-        guard let path = Self.databasePaths().first(where: { Self.maxRecordID(at: $0) != nil }) else {
-            status = .needsAccess
-            return
+        Task.detached(priority: .utility) {
+            var probe: (path: String, maxID: Int64)?
+            for p in Self.databasePaths() {
+                if let id = Self.maxRecordID(at: p) { probe = (p, id); break }
+            }
+            let found = probe
+            await MainActor.run { [weak self] in
+                guard let self, gen == self.generation else { return }
+                guard let found else { self.status = .needsAccess; return }
+                self.dbPath = found.path
+                self.lastID = found.maxID                // only notifications from now on
+                self.status = .running
+                self.watch()
+            }
         }
-        dbPath = path
-        lastID = Self.maxRecordID(at: path) ?? 0          // only notifications from now on
-        status = .running
-        watch()
     }
 
     private func stop() {

@@ -78,10 +78,18 @@ final class AppEnvironment {
         [shelf, compression, music, calendar, widgets, mirror, apps, play, menuBar, clipboard, focus, agents, notifications]
     }
 
+    /// Launch: only what the closed notch needs to draw and react to the pointer runs now
+    /// (AppDelegate then builds the notch panels and the status item); feature start-up
+    /// (EventKit, Notification Center probe, Agent server, automations, sync, app list)
+    /// runs on the next main-queue turn so the notch appears first.
     func start() {
         pointer.start()
         clipboard.limit = settings.clipboardLimit
         widgets.configure(settings: settings)
+        DispatchQueue.main.async { [weak self] in self?.startFeatures() }
+    }
+
+    private func startFeatures() {
         for f in allFeatures { f.start() }
         clipboard.setEnabled(settings.clipboardEnabled)
         shake.start()

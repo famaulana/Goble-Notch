@@ -82,31 +82,37 @@ final class NotchViewModel {
     let petBrain: MenuBarPetBrain
 
     /// Closed shape width: notch + ears only when a feature owns them.
-    var closedWidth: CGFloat {
-        let ear = env.currentEar
+    var closedWidth: CGFloat { closedWidth(for: env.currentEar) }
+
+    /// `currentEar` walks every feature; callers that already have it pass it in.
+    func closedWidth(for ear: EarState) -> CGFloat {
         let hasEars = ear.left != .none || ear.right != .none
         return geometry.closedSize.width + (hasEars ? 2 * Tokens.Closed.earWidth : 0)
     }
 
     /// Pet strip, in panel-local x (shared by the view and hit-testing).
-    var petStripLocalX: CGFloat {
+    var petStripLocalX: CGFloat { petStripLocalX(closedWidth: closedWidth) }
+
+    func petStripLocalX(closedWidth: CGFloat) -> CGFloat {
         geometry.panelFrame.width / 2 - closedWidth / 2 - Tokens.Closed.shoulder
             - Tokens.Pet.gapToNotch - Tokens.Pet.walkWidth
     }
 
     /// Hover zone of the CLOSED notch: exactly the visible shape (+4 pt), so it never
     /// overlaps the pet next to it.
-    private var closedHitRect: CGRect {
+    private var closedHitRect: CGRect { closedHitRect(closedWidth: closedWidth) }
+
+    private func closedHitRect(closedWidth: CGFloat) -> CGRect {
         let g = geometry
         let w = closedWidth + 2 * (Tokens.Closed.shoulder + 4)
         let h = max(g.closedSize.height, g.menuBarHeight)
         return CGRect(x: g.screenFrame.midX - w / 2, y: g.screenFrame.maxY - h - 2, width: w, height: h + 2)
     }
 
-    private var petStripRect: CGRect {
+    private func petStripRect(closedWidth: CGFloat) -> CGRect {
         let g = geometry
         let h = max(g.closedSize.height, g.menuBarHeight)
-        return CGRect(x: g.panelFrame.minX + petStripLocalX, y: g.screenFrame.maxY - h,
+        return CGRect(x: g.panelFrame.minX + petStripLocalX(closedWidth: closedWidth), y: g.screenFrame.maxY - h,
                       width: Tokens.Pet.walkWidth, height: h)
     }
 
@@ -179,12 +185,17 @@ final class NotchViewModel {
     }
 
     private func hover(at p: CGPoint) {
+        // lastMove must be updated on every move (also before the early exit) so the speed of
+        // the next event is measured from here; the speed math itself only runs when needed.
         let now = ProcessInfo.processInfo.systemUptime
-        let speed: CGFloat = lastMove.map { last in
-            let dt = max(now - last.t, 0.001)
-            return hypot(p.x - last.p.x, p.y - last.p.y) / CGFloat(dt)
-        } ?? 0
+        let previous = lastMove
         lastMove = (p, now)
+        var speed: CGFloat {
+            previous.map { last in
+                let dt = max(now - last.t, 0.001)
+                return hypot(p.x - last.p.x, p.y - last.p.y) / CGFloat(dt)
+            } ?? 0
+        }
 
         // Cheap exit for the 99 % of mouse moves nowhere near the top of this screen.
         if presentation == .closed, !hoveringClosed, petBrain.cursorX == nil, openTask == nil, !interactive,
@@ -193,11 +204,14 @@ final class NotchViewModel {
             return
         }
 
+        // Closed-shape width (walks all features via currentEar): once per event, closed only.
+        let cw = presentation == .closed ? closedWidth : 0
         let inside: Bool
         switch presentation {
         case .closed:
             // Slightly larger once hovered, so a resting hand's wobble doesn't flicker it.
-            inside = (hoveringClosed ? closedHitRect.insetBy(dx: -6, dy: -4) : closedHitRect).contains(p)
+            let hit = closedHitRect(closedWidth: cw)
+            inside = (hoveringClosed ? hit.insetBy(dx: -6, dy: -4) : hit).contains(p)
         case .open, .dropTarget:
             if geometry.openHitRect(height: bodyHeight).contains(p) {
                 stickyHeight = 0
@@ -208,8 +222,8 @@ final class NotchViewModel {
         }
         // The pet next to the closed notch follows the cursor; clicks land only on the sprite.
         var overPetSprite = false
-        if presentation == .closed && showsPet && petStripRect.contains(p) {
-            let local = p.x - petStripRect.minX
+        if presentation == .closed && showsPet, case let strip = petStripRect(closedWidth: cw), strip.contains(p) {
+            let local = p.x - strip.minX
             petBrain.cursorX = local
             overPetSprite = petBrain.hitsSprite(localX: local)
         } else if petBrain.cursorX != nil {

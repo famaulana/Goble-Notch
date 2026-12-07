@@ -32,6 +32,7 @@ final class ShakeToActController {
     }
 
     private func handle(_ event: PointerEvent) {
+        if case .moved = event { return }        // plain moves (the vast majority) are never used here
         guard let env, env.settings.shakeEnabled else { return }
         switch event {
         case .down:

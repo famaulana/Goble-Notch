@@ -14,7 +14,15 @@ final class MirrorService: NotchFeature {
     private(set) var permissionDenied = false
     var mirrored = true
 
-    @ObservationIgnored let session = AVCaptureSession()
+    /// Created on first need (Mirror page shown), not at launch. Same instance afterwards,
+    /// so CameraPreview and pageWillAppear always share it whichever touches it first.
+    @ObservationIgnored private var _session: AVCaptureSession?
+    var session: AVCaptureSession {
+        if let s = _session { return s }
+        let s = AVCaptureSession()
+        _session = s
+        return s
+    }
     @ObservationIgnored private let sessionQueue = DispatchQueue(label: "app.goble.mirror")
     @ObservationIgnored private var audioEngine: AVAudioEngine?
     /// Guards against the page closing before async permission checks finish.
@@ -39,8 +47,7 @@ final class MirrorService: NotchFeature {
 
     func pageDidDisappear() {
         wantRunning = false
-        let s = session
-        sessionQueue.async { s.stopRunning() }
+        if let s = _session { sessionQueue.async { s.stopRunning() } }
         isRunning = false
         stopMic()
     }

@@ -39,10 +39,19 @@ final class CalendarService: NotchFeature {
     private(set) var remindersAuthorized = false
     private(set) var reminders: [ReminderItem] = []
 
-    @ObservationIgnored private let store = EKEventStore()
+    /// Created on first use (fetch, access request, add) rather than at launch.
+    @ObservationIgnored private var _store: EKEventStore?
     @ObservationIgnored private var changeObserver: NSObjectProtocol?
+    @ObservationIgnored private var changeDebounce: Task<Void, Never>?
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
     @ObservationIgnored private var lastFetch: Date?
+
+    private var store: EKEventStore {
+        if let s = _store { return s }
+        let s = EKEventStore()
+        _store = s
+        return s
+    }
 
     var page: PageID? { .today }
 
@@ -55,10 +64,27 @@ final class CalendarService: NotchFeature {
     func start() {
         authorized = EKEventStore.authorizationStatus(for: .event) == .fullAccess
         remindersAuthorized = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
-        changeObserver = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh(force: true) }
+        if authorized || remindersAuthorized {
+            observeStoreChanges()
+            refresh(force: true)
         }
-        if authorized || remindersAuthorized { refresh(force: true) }
+    }
+
+    /// EKEventStoreChanged often arrives in bursts (sync); coalesce into one refetch ~1 s later.
+    /// Registered only once Calendar or Reminders access exists (no store needed before that).
+    private func observeStoreChanges() {
+        guard changeObserver == nil else { return }
+        changeObserver = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.changeDebounce?.cancel()
+                self.changeDebounce = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(1))
+                    guard !Task.isCancelled else { return }
+                    self?.refresh(force: true)
+                }
+            }
+        }
     }
 
     func pageWillAppear() {
@@ -69,14 +95,14 @@ final class CalendarService: NotchFeature {
     func requestAccess() {
         Task {
             authorized = (try? await store.requestFullAccessToEvents()) ?? false
-            if authorized { refresh(force: true) }
+            if authorized { observeStoreChanges(); refresh(force: true) }
         }
     }
 
     func requestRemindersAccess() {
         Task {
             remindersAuthorized = (try? await store.requestFullAccessToReminders()) ?? false
-            if remindersAuthorized { refresh(force: true) }
+            if remindersAuthorized { observeStoreChanges(); refresh(force: true) }
         }
     }
 
@@ -206,8 +232,11 @@ final class CalendarService: NotchFeature {
     private static let meetingHosts = ["zoom.us", "meet.google.com", "teams.microsoft.com", "teams.live.com",
                                        "webex.com", "whereby.com", "meet.jit.si"]
 
+    /// Built once: NSDataDetector creation is expensive and it is called per event per fetch.
+    private static let linkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     private static func meetingLink(in texts: [String?]) -> URL? {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        guard let detector = linkDetector else { return nil }
         for text in texts.compactMap({ $0 }) {
             for m in detector.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                 if let url = m.url, let host = url.host?.lowercased(),

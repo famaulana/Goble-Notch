@@ -5,7 +5,9 @@ import SwiftUI
 /// Settings window: sidebar of sections; every option has a one-line explanation under it.
 struct SettingsView: View {
     @Environment(AppEnvironment.self) private var env
-    @State private var section: Section = .general
+    @State private var section: Section = SettingsView.lastSection
+    /// The window's view tree is released on close; reopening returns to the same section.
+    @MainActor private static var lastSection: Section = .general
 
     enum Section: String, CaseIterable, Identifiable {
         case general, pro, pages, look, ears, widgets, notifications, shake, files, automations, agents, clipboard, shortcuts, menuBar, permissions
@@ -82,6 +84,7 @@ struct SettingsView: View {
         .frame(minWidth: 720, minHeight: 520)
         .onAppear(perform: takeRequestedSection)
         .onChange(of: env.requestedSettingsSection) { _, _ in takeRequestedSection() }
+        .onChange(of: section) { _, new in Self.lastSection = new }
     }
 
     /// "See Goble Pro" and similar buttons ask for a section before opening the window.

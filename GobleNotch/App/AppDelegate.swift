@@ -4,11 +4,13 @@ import SwiftUI
 /// Plain NSApplication entry point (no SwiftUI App scene → smaller, faster launch).
 @main
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let env = AppEnvironment()
     private lazy var screens = ScreenManager(env: env)
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
+    /// Where the Settings window was when closed, so a rebuilt window reopens in place.
+    private var settingsFrame: NSRect?
     private var hotkey: GlobalHotkey?
     private var clipboardHotkey: GlobalHotkey?
     private lazy var finderServices = FinderServices(env: env, screens: screens)
@@ -22,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        env.start()
+        env.start()          // pointer monitor now; feature start-up deferred one main-queue turn
         screens.start()
         env.onDisplaySettingsChanged = { [weak self] in self?.screens.rebuild() }
         installStatusItem()
@@ -73,10 +75,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.title = "Goble Notch Settings"
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: SettingsView().environment(env))
-            w.center()
+            w.delegate = self
+            if let settingsFrame, NSScreen.screens.contains(where: { $0.visibleFrame.intersects(settingsFrame) }) {
+                w.setFrame(settingsFrame, display: false)
+            } else { w.center() }
             settingsWindow = w
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Settings is rarely open: drop its whole view tree on close; openSettings rebuilds it.
+    func windowWillClose(_ notification: Notification) {
+        guard let w = notification.object as? NSWindow, w === settingsWindow else { return }
+        settingsFrame = w.frame
+        settingsWindow = nil
+        // Tear the hosting view down after the close finishes (not inside AppKit's callout).
+        DispatchQueue.main.async { w.contentView = nil; w.delegate = nil }
     }
 }
