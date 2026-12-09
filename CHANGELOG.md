@@ -4,7 +4,7 @@
 
 Agent Island, Automations, synced lyrics, Pip Wardrobe, more games, glass themes and Sync, notifications in the notch, five swipe stops, Intel Mac support, and a lighter app.
 
-**Everything is free.** There is no Pro tier, no licence, no trial and nothing to buy: every feature below works for everyone, on every Mac, with no account.
+**Everything is free.** There is no Pro tier, no licence and nothing to buy: every feature below works for everyone, on every Mac, with no account.
 
 **New features (all free)**
 - **Agent Island**: a new Agents page and ears for Claude Code (official hooks) and Codex (`notify`). See each session's project and state, Allow / Deny permission requests from the notch, or hand them back to the terminal; a chime when an agent finishes. Local only (127.0.0.1, per-install token). Unanswered requests go back to the terminal after 45 s (adjustable).
@@ -46,7 +46,7 @@ First release. Apple Silicon, macOS 14+.
 - Clipboard images are capped: newest 20, 150 MB on disk, 40 MB per copy, downscaled above 6000 px. Leftover files are cleared at launch.
 - Updates: checks GitHub Releases once a day (can be turned off), with one-click Download.
 - Permissions: nothing is asked at launch, and each feature asks the first time you use it. A Permissions page shows every status, and Accessibility is detected without a relaunch.
-- Free and open source. Note: the 1.0.0 DMG is not signed or notarized. On first launch use System Settings → Privacy & Security → Open Anyway (macOS 15+), or right-click → Open (macOS 14).
+- Free and open source. The 1.0.0 DMG was ad-hoc signed, not notarized. On first launch use System Settings → Privacy & Security → Open Anyway (macOS 15+), or right-click → Open (macOS 14).
 
 **Notch**
 - Liquid Glass notch that opens on hover or ⌥⌘Space, with a liquid open/close motion and 8 swipeable pages: Music, Today, Widgets, Shelf, Clipboard, Mirror, Apps, Play.

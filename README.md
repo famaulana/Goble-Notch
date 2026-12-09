@@ -95,7 +95,7 @@ No notch? It draws a glass "virtual notch" in your menu bar instead.
 
 - **Open:** rest the cursor on the notch for a moment, or press **⌥⌘Space** from anywhere. Pushing the cursor against the very top edge opens it instantly.
 - **Close:** move the cursor away or click outside it. Opened with the shortcut? Press it again.
-- **Move around:** the notch has five swipe stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play** (plus **Agents** with Pro). Swipe with two fingers on the open notch, or click the arrows at its sides; the dots at the bottom show where you are. Inside a stop, click the **tabs in the header** to switch (a blue dot marks new notifications or shelf files). Each stop remembers its last tab.
+- **Move around:** the notch has five swipe stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play**, plus **Agents** when you connect Claude Code or Codex. Swipe with two fingers on the open notch, or click the arrows at its sides; the dots at the bottom show where you are. Inside a stop, click the **tabs in the header** to switch (a blue dot marks new notifications or shelf files). Each stop remembers its last tab.
 - **Get help on a page:** press the **?** in the header. Each page explains itself the first time you open it.
 - **Settings:** click the menu-bar face → **Settings…**
 
@@ -253,9 +253,9 @@ Click the status pill at the left of the header → choose **5, 15, 25 or 50 min
 
 ---
 
-## Extras
+## New in 1.1.0, free for everyone
 
-All free, like everything else. No licence, no trial, no account.
+**Everything is free.** There is no Pro tier, no licence and nothing to buy. Every feature works for everyone, on every Mac, with no account. 1.1.0 adds:
 
 | | |
 |---|---|
@@ -267,7 +267,6 @@ All free, like everything else. No licence, no trial, no account.
 | 🎨 **Glass themes** | Honey, Ocean, Rose, Forest, Grape and Midnight tints. |
 | ☁️ **Sync** | Pet, theme, bubbles and presets follow you to every Mac through iCloud Drive. |
 
-
 ---
 
 ## Settings worth knowing
@@ -275,7 +274,7 @@ All free, like everything else. No licence, no trial, no account.
 | Section | What you can change |
 |---|---|
 | **General** | Launch at login, open on hover + delay, which page opens first, displays (built-in / main / all, virtual notch on screens without one), hide in full screen, haptics, **updates**, **live CPU & memory readout** |
-| **Sync** | Sync your pet, theme, bubbles and presets between Macs through iCloud Drive |
+| **Sync** | Settings, pet, theme, bubbles and presets through iCloud Drive |
 | **Pages** | Show or hide pages, listed by swipe stop |
 | **Look & Motion** | Glass darkness and theme, how lively the motion is (or off), your pet, colour and wardrobe |
 | **Live Activities** | What may show in the closed notch's ears |
@@ -283,8 +282,8 @@ All free, like everything else. No licence, no trial, no account.
 | **Widgets** | Cards, order, city, °C / °F |
 | **Shake-to-Act** | Which bubbles appear for each file type, sensitivity |
 | **Compression** | Best / Balanced / Smallest, optional Homebrew boosters |
-| **Automations** *(Pro)* | Presets and watch folders |
-| **Agent Island** *(Pro)* | Connect Claude Code / Codex, wait time, sounds |
+| **Automations** | Presets and watch folders |
+| **Agent Island** | Connect Claude Code / Codex, wait time, sounds |
 | **Clipboard** | On/off, history length |
 | **Shortcuts** | Record your own shortcuts |
 | **Menu Bar** | Hidden-icons setup for your macOS version |
@@ -312,7 +311,7 @@ Nothing is asked at startup. Each feature asks the **first time you use it**, an
 | Automation | Controlling Apple Music / Spotify |
 | Full Disk Access | Notifications in the notch (read-only; nothing is saved or sent) |
 
-**Everything runs on your Mac.** Compression, conversion, OCR and background removal use Apple's built-in frameworks. There's no account, no analytics and no tracking. The app goes online only for optional weather (including city search via Open-Meteo and location lookup via Apple), Spotify cover art, and a daily update check against this repository (on by default; you can turn it off). Your files never leave your Mac.
+**Everything runs on your Mac.** Compression, conversion, OCR and background removal use Apple's built-in frameworks. There's no account, no analytics and no tracking. The app goes online only for optional weather (Open-Meteo, plus Apple for the city name if you allow Location), Spotify cover art, synced lyrics from LRCLIB while music plays, and a daily update check against this repository (on by default; you can turn it off). Sync uses your own iCloud Drive. Your files never leave your Mac.
 
 ## Shortcuts
 
@@ -333,7 +332,7 @@ Change them in *Settings → Shortcuts*.
 
 **Does it work on Macs without a notch?** Yes. It draws a glass "virtual notch" in the menu bar, or you can hide it and use **⌥⌘Space**.
 
-**Intel Macs?** Yes, on macOS 14 or later. Intel Macs have no notch, so Goble draws its virtual notch. Intel has a separate download: **`GobleNotch-x.y.z-Intel.dmg`**. Each DMG holds only its own architecture, which keeps both small.
+**Intel Macs?** Yes, on macOS 14 or later, with every feature. Intel Macs have no notch, so Goble draws its virtual notch. Intel has a separate download: **`GobleNotch-x.y.z-Intel.dmg`**. Each DMG holds only its own architecture, which keeps both small.
 
 **Music isn't showing.** Apple Music and Spotify need no setup (allow the control prompt once). For anything else, `brew install media-control` and restart Goble Notch.
 
@@ -341,7 +340,7 @@ Change them in *Settings → Shortcuts*.
 
 **How do I update?** The app checks once a day and tells you. You can also click *Settings → General → Check Now*.
 
-**Is it really free?** Yes, and open source under GPL-3.0. Every feature is free, including the [extras](#extras) (agents in the notch, automations, lyrics, wardrobe, games, themes, sync). If it saves you time, see below. ☕
+**Is it really free?** Yes, and open source under GPL-3.0. Every feature, including Agent Island, Automations, lyrics, wardrobe, games, themes and Sync, is free, with no account. If it saves you time, see below. ☕
 
 **Does Agent Island change my Claude Code setup?** It adds a few entries to `~/.claude/settings.json` (a backup is saved next to it the first time) and removes exactly those when you disconnect. If Goble Notch isn't running, the hook does nothing and Claude Code behaves as usual. If you don't answer in the notch in time (45 s by default), the question goes back to the terminal.
 
@@ -405,15 +404,15 @@ GobleNotch/
   Notch/             panel, geometry, pointer + shake detection, view model, multi-screen
   DesignSystem/      tokens, motion, notch shape, glass, components
   UI/                closed ears, open body (header, pager), drop zones
-  Core/Pro/          Feature flags (Pro disabled: everything free), iCloud Drive sync
+  Core/Pro/          feature flags (everything unlocked), iCloud Drive sync; dormant licence code
   Features/          Shelf · Compression · ShakeToAct · Music · Notifications · Calendar ·
                      Widgets · Clipboard · Mirror · Apps · Play · MenuBar · Focus ·
-                     Agents (Pro) · Automations (Pro)
+                     Agents · Automations
   Settings/          Settings window, permissions
 GobleNotchTests/     unit tests
 docs/                implementation plan, design system, performance rules
-scripts/             bootstrap, release, size report, icon generator, Pro licence keys
-server/license-worker/  Former Pro licence server (retired, kept for reference)
+scripts/             bootstrap, release, size report, icon generator, (unused) licence keys
+server/license-worker/  Cloudflare Worker for licence keys (unused since 1.1.0 made everything free)
 ```
 
 ### Contributing
