@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  A little pet lives in your MacBook notch. It keeps your files, shrinks them, converts them,<br>
-  plays your music, shows your day and pastes from your clipboard, all while it naps.
+  <b>Compress and convert files from your Mac notch.</b> Drag, shake, done: on your Mac, free and open source.<br>
+  A little pet lives there too. It keeps your files, plays your music, shows your day and pastes from your clipboard.
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@ No notch? It draws a glass "virtual notch" in your menu bar instead.
 | 🔁 | [**Convert**](#-convert-any-format-to-the-one-you-need) | HEIC → JPG, PNG → PDF, video → MP4/GIF, and more. |
 | 👋 | [**Shake-to-Act**](#-shake-to-act-the-signature-move) | Shake a dragged file → actions pop up right where your cursor is. |
 | 🖱 | [**Finder right-click**](#-finder-right-click) | The same tools under Quick Actions. |
-| 🎵 | [**Music**](#-music) | Cover art and controls for Apple Music, Spotify, YouTube Music. |
+| 🎵 | [**Music**](#-music) | Cover art and controls for Apple Music and Spotify (YouTube Music and others with a free helper). |
 | 📅 | [**Today**](#-today) | Events with Join buttons, reminders, add an event by typing. |
 | 🧩 | [**Widgets**](#-widgets) | Weather, system load, a scratch note, a colour picker. |
 | 📋 | [**Clipboard**](#-clipboard-history) | ⌥⌘V → pick something you copied earlier → it pastes. |
@@ -74,7 +74,9 @@ No notch? It draws a glass "virtual notch" in your menu bar instead.
 2. Open it and drag **Goble Notch** into **Applications**.
 3. Open it. Look for the little pixel face in your menu bar; there's no Dock icon.
 
-> **"Goble Notch can't be opened"?** Builds that aren't notarized yet show this warning. Right-click the app → **Open** → **Open**. You only need to do this once.
+> **"Goble Notch can't be opened"?** This build isn't notarized by Apple yet, so macOS blocks it the first time. You only need to do this once:
+> - **macOS 15 Sequoia or later:** try to open the app once, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, and confirm with your password.
+> - **macOS 14 Sonoma:** right-click the app → **Open** → **Open**.
 
 **You need:** a Mac with Apple Silicon (M1 or newer) and macOS 14 Sonoma or later. The Liquid Glass look needs macOS 26; older versions get frosted glass.
 
@@ -112,7 +114,7 @@ On the shelf, **double-click** a file to open it, or **right-click** it for *Com
 
 ### 🗜 Compress: smaller files, same look
 
-Drop images, videos or PDFs on **Compress**. Goble Notch shrinks them as far as it can **while checking that the result still looks the same** (it measures visual similarity, called SSIM), the way TinyPNG does.
+Drop images, videos or PDFs on **Compress**. Goble Notch shrinks them on your Mac. For images it **checks that the result still looks the same** (it measures visual similarity, called SSIM). Video and PDF are re-encoded without that check. Images larger than 4096 px are scaled down by default (you can change this in Settings).
 
 - **PNG:** reduced to a smart 256-colour palette with dithering; transparency is kept.
 - **JPG / HEIC:** finds the lowest quality you can't see a difference at.
@@ -132,7 +134,7 @@ Drop on **Convert** and pick the format. If there's only one sensible choice, it
 | Images (HEIC, PNG, JPG, WebP, TIFF, GIF…) | JPG · PNG · HEIC · WebP · TIFF · PDF |
 | Several images | **one PDF**, a page each, in the order you dropped them |
 | PDF | PNG / JPG (every page) · TXT |
-| Video | MP4 · MOV · GIF · M4A (audio only) |
+| Video | MP4 · MOV · GIF (first 30 s, up to 480 px wide) · M4A (audio only) |
 | Audio | M4A · WAV |
 | Word / text / RTF / HTML | PDF · DOCX · TXT · RTF · HTML |
 
@@ -256,12 +258,12 @@ Click the status pill at the left of the header → choose **5, 15, 25 or 50 min
 
 ## Light by design
 
-Most people delete notch apps within a week because of **battery drain**. Goble Notch is built the other way round:
+Notch apps should not cost you battery. Goble Notch is built for that:
 
-- **~0 % CPU when idle.** There are no timers or polling loops; it reacts to events and otherwise sleeps.
+- **~0 % CPU when idle.** It is event-driven. The one periodic check is the clipboard (every 0.75 s), and it is off when clipboard history is off.
 - **Pauses itself.** In Low Power Mode the animations stop, and while the screen is locked or asleep the background checks stop too.
 - **See for yourself.** *Settings → General → Battery* shows Goble Notch's live CPU and memory use.
-- **Native and small.** It's written in Swift with Apple frameworks only, has zero third-party dependencies, and the app binary stays under 4 MB.
+- **Native and small.** It's written in Swift with Apple frameworks only, and has zero third-party dependencies.
 
 ## Permissions & privacy
 
@@ -275,7 +277,7 @@ Nothing is asked at startup. Each feature asks the **first time you use it**, an
 | Location | Local weather (optional: type a city instead) |
 | Automation | Controlling Apple Music / Spotify |
 
-**Everything runs on your Mac.** Compression, conversion, OCR and background removal use Apple's built-in frameworks. There's no account, no analytics and no tracking. The only network requests are weather (Open-Meteo), Spotify cover art, and a once-a-day check of this repository for a new version (you can turn it off).
+**Everything runs on your Mac.** Compression, conversion, OCR and background removal use Apple's built-in frameworks. There's no account, no analytics and no tracking. The app goes online only for optional weather (including city search via Open-Meteo and location lookup via Apple), Spotify cover art, and a daily update check against this repository (on by default; you can turn it off). Your files never leave your Mac.
 
 ## Shortcuts
 

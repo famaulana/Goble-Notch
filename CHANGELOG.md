@@ -12,7 +12,7 @@ First release. Apple Silicon, macOS 14+.
 - Clipboard images are capped: newest 20, 150 MB on disk, 40 MB per copy, downscaled above 6000 px. Leftover files are cleared at launch.
 - Updates: checks GitHub Releases once a day (can be turned off), with one-click Download.
 - Permissions: nothing is asked at launch, and each feature asks the first time you use it. A Permissions page shows every status, and Accessibility is detected without a relaunch.
-- Free and open source; the DMG is signed and notarized.
+- Free and open source. Note: the 1.0.0 DMG is not signed or notarized. On first launch use System Settings → Privacy & Security → Open Anyway (macOS 15+), or right-click → Open (macOS 14).
 
 **Notch**
 - Liquid Glass notch that opens on hover or ⌥⌘Space, with a liquid open/close motion and 8 swipeable pages: Music, Today, Widgets, Shelf, Clipboard, Mirror, Apps, Play.
