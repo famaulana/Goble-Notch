@@ -1,3 +1,5 @@
+> **Superseded (2026-12-09): Goble Pro was cancelled and everything in 1.1.0 is free. The Pro pricing, trial, checkout links and codes below are no longer valid. Do not post this copy; see the agency content kit instead.**
+
 # Goble Notch 1.1.0 "Goble Pro" — launch copy
 
 Ready-to-paste copy for the 1.1.0 launch. Every link uses https://goble-notch.famaulana.com/ (Indonesian page: https://goble-notch.famaulana.com/id/).

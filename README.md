@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  A little pet lives in your MacBook notch. It keeps your files, shrinks them, converts them,<br>
-  plays your music, shows your day and pastes from your clipboard, all while it naps.
+  <b>Compress and convert files from your Mac notch.</b> Drag, shake, done: on your Mac, free and open source.<br>
+  A little pet lives there too. It keeps your files, plays your music, shows your day and pastes from your clipboard.
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@ No notch? It draws a glass "virtual notch" in your menu bar instead.
 | 🔁 | [**Convert**](#-convert-any-format-to-the-one-you-need) | HEIC → JPG, PNG → PDF, video → MP4/GIF, and more. |
 | 👋 | [**Shake-to-Act**](#-shake-to-act-the-signature-move) | Shake a dragged file → actions pop up right where your cursor is. |
 | 🖱 | [**Finder right-click**](#-finder-right-click) | The same tools under Quick Actions. |
-| 🎵 | [**Music**](#-music) | Cover art and controls for Apple Music, Spotify, YouTube Music. |
+| 🎵 | [**Music**](#-music) | Cover art and controls for Apple Music and Spotify (YouTube Music and others with a free helper). |
 | 🔔 | [**Notifications**](#-notifications) | Other apps' notifications as a glass card under the notch. |
 | 📅 | [**Today**](#-today) | Events with Join buttons, reminders, add an event by typing. |
 | 🧩 | [**Widgets**](#-widgets) | Weather, system load, a scratch note, a colour picker. |
@@ -79,9 +79,11 @@ No notch? It draws a glass "virtual notch" in your menu bar instead.
 2. Open it and drag **Goble Notch** into **Applications**.
 3. Open it. Look for the little pixel face in your menu bar; there's no Dock icon.
 
-> **"Goble Notch can't be opened"?** Builds that aren't notarized yet show this warning. Right-click the app → **Open** → **Open**. You only need to do this once.
+> **"Goble Notch can't be opened"?** This build isn't notarized by Apple yet, so macOS blocks it the first time. You only need to do this once:
+> - **macOS 15 Sequoia or later:** try to open the app once, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, and confirm with your password.
+> - **macOS 14 Sonoma:** right-click the app → **Open** → **Open**.
 
-**You need:** an Apple Silicon or Intel Mac with macOS 14 Sonoma or later. Everything works on both, Goble Pro included. Intel Macs have no notch, so they get the virtual notch. The Liquid Glass look needs macOS 26; older versions get frosted glass.
+**You need:** an Apple Silicon or Intel Mac with macOS 14 Sonoma or later. Everything works on both. Intel Macs have no notch, so they get the virtual notch. The Liquid Glass look needs macOS 26; older versions get frosted glass.
 
 **Tip:** turn on *Settings → General → Launch at login* so it's always there.
 
@@ -93,7 +95,7 @@ No notch? It draws a glass "virtual notch" in your menu bar instead.
 
 - **Open:** rest the cursor on the notch for a moment, or press **⌥⌘Space** from anywhere. Pushing the cursor against the very top edge opens it instantly.
 - **Close:** move the cursor away or click outside it. Opened with the shortcut? Press it again.
-- **Move around:** the notch has five swipe stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play** (plus **Agents** with Pro). Swipe with two fingers on the open notch, or click the arrows at its sides; the dots at the bottom show where you are. Inside a stop, click the **tabs in the header** to switch (a blue dot marks new notifications or shelf files). Each stop remembers its last tab.
+- **Move around:** the notch has five swipe stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play**, plus **Agents** when you connect Claude Code or Codex. Swipe with two fingers on the open notch, or click the arrows at its sides; the dots at the bottom show where you are. Inside a stop, click the **tabs in the header** to switch (a blue dot marks new notifications or shelf files). Each stop remembers its last tab.
 - **Get help on a page:** press the **?** in the header. Each page explains itself the first time you open it.
 - **Settings:** click the menu-bar face → **Settings…**
 
@@ -117,7 +119,7 @@ On the shelf, **double-click** a file to open it, or **right-click** it for *Com
 
 ### 🗜 Compress: smaller files, same look
 
-Drop images, videos or PDFs on **Compress**. Goble Notch shrinks them as far as it can **while checking that the result still looks the same** (it measures visual similarity, called SSIM), the way TinyPNG does.
+Drop images, videos or PDFs on **Compress**. Goble Notch shrinks them on your Mac. For images it **checks that the result still looks the same** (it measures visual similarity, called SSIM). Video and PDF are re-encoded without that check. Images larger than 4096 px are scaled down by default (you can change this in Settings).
 
 - **PNG:** reduced to a smart 256-colour palette with dithering; transparency is kept.
 - **JPG / HEIC:** finds the lowest quality you can't see a difference at.
@@ -137,7 +139,7 @@ Drop on **Convert** and pick the format. If there's only one sensible choice, it
 | Images (HEIC, PNG, JPG, WebP, TIFF, GIF…) | JPG · PNG · HEIC · WebP · TIFF · PDF |
 | Several images | **one PDF**, a page each, in the order you dropped them |
 | PDF | PNG / JPG (every page) · TXT |
-| Video | MP4 · MOV · GIF · M4A (audio only) |
+| Video | MP4 · MOV · GIF (first 30 s, up to 480 px wide) · M4A (audio only) |
 | Audio | M4A · WAV |
 | Word / text / RTF / HTML | PDF · DOCX · TXT · RTF · HTML |
 
@@ -251,29 +253,19 @@ Click the status pill at the left of the header → choose **5, 15, 25 or 50 min
 
 ---
 
-## Goble Pro
+## New in 1.1.0, free for everyone
 
-**Everything you can do by hand stays free, forever.** Unlimited compress and convert, Shelf, Clipboard, Music, Today, Widgets, Mirror, Apps, menu-bar hiding, your pet and the Runner game never move behind a paywall. Pro adds *new* superpowers on top, for a one-time price.
+**Everything is free.** There is no Pro tier, no licence and nothing to buy. Every feature works for everyone, on every Mac, with no account. 1.1.0 adds:
 
 | | |
 |---|---|
 | 🤖 **Agent Island** | Claude Code and Codex in the notch. See what each session is doing, **Allow / Deny** permission requests without switching to the terminal, and hear a chime when an agent finishes. Uses Claude Code's official hooks and Codex's `notify`; everything stays on `127.0.0.1`. |
 | 🪄 **Automations** | Saved presets (**Under 10 MB**, **Instagram 1080**, **Web WebP**, your own) as Shake-to-Act bubbles, **watch folders** that compress new screenshots for you, and a **Compress Files** action in the Shortcuts app. |
 | 🎤 **Synced lyrics** | Lyrics that follow the song on the Music page, from the free and open [LRCLIB](https://lrclib.net). |
-| 🎩 **Pip Wardrobe** | Hats (peci, Merah Putih, Santa, crown, party hat…) and skins (Ghost, Starry, and Golden for Supporters). |
+| 🎩 **Pip Wardrobe** | Hats (peci, Merah Putih, Santa, crown, party hat…) and skins (Ghost, Starry and Golden). |
 | 🎮 **More games** | **Catch** and **Hop** join Runner on the Play page. |
 | 🎨 **Glass themes** | Honey, Ocean, Rose, Forest, Grape and Midnight tints. |
 | ☁️ **Sync** | Pet, theme, bubbles and presets follow you to every Mac through iCloud Drive. |
-
-| Plan | Price | Macs |
-|---|---|---|
-| **Free** | $0 | all of them |
-| **Pro** | **$12** (launch: $9 with code **GOBLEPRO**, first two weeks) | 2 |
-| **Supporter** | $29 · golden Pip + your name in the credits | 5 |
-
-One-time, no subscription, includes every 1.x and 2.x update. **Try every Pro feature free for 14 days**: no account, no card. When the trial ends, everything free keeps working and you get one quiet note, never a nag. Pay by card through Creem; **QRIS (Rupiah) is coming soon**. Buy in *Settings → Goble Pro* (**Buy Pro** or **Become a Supporter**) or on the website.
-
-Activation checks your key once; the signed licence is then verified on your Mac. It renews quietly online every 30 days and works offline in between, with 14 extra days of grace if the server can't be reached. Lost your key? **Email my key** resends it. All your Macs taken? **Free my Macs** frees them with a code sent to your email. Building from source? Debug builds have Pro on, and you're welcome to use it. Pro exists for people who want the signed app and want to fund the work.
 
 ---
 
@@ -282,7 +274,7 @@ Activation checks your key once; the signed licence is then verified on your Mac
 | Section | What you can change |
 |---|---|
 | **General** | Launch at login, open on hover + delay, which page opens first, displays (built-in / main / all, virtual notch on screens without one), hide in full screen, haptics, **updates**, **live CPU & memory readout** |
-| **Goble Pro** | Trial, licence key, Buy Pro / Become a Supporter, what's included, sync between Macs |
+| **Sync** | Settings, pet, theme, bubbles and presets through iCloud Drive |
 | **Pages** | Show or hide pages, listed by swipe stop |
 | **Look & Motion** | Glass darkness and theme, how lively the motion is (or off), your pet, colour and wardrobe |
 | **Live Activities** | What may show in the closed notch's ears |
@@ -290,8 +282,8 @@ Activation checks your key once; the signed licence is then verified on your Mac
 | **Widgets** | Cards, order, city, °C / °F |
 | **Shake-to-Act** | Which bubbles appear for each file type, sensitivity |
 | **Compression** | Best / Balanced / Smallest, optional Homebrew boosters |
-| **Automations** *(Pro)* | Presets and watch folders |
-| **Agent Island** *(Pro)* | Connect Claude Code / Codex, wait time, sounds |
+| **Automations** | Presets and watch folders |
+| **Agent Island** | Connect Claude Code / Codex, wait time, sounds |
 | **Clipboard** | On/off, history length |
 | **Shortcuts** | Record your own shortcuts |
 | **Menu Bar** | Hidden-icons setup for your macOS version |
@@ -299,12 +291,12 @@ Activation checks your key once; the signed licence is then verified on your Mac
 
 ## Light by design
 
-Most people delete notch apps within a week because of **battery drain**. Goble Notch is built the other way round:
+Notch apps should not cost you battery. Goble Notch is built for that:
 
 - **~0 % CPU when idle.** Event-driven: no polling for notifications, music or the calendar. The only periodic check is the clipboard (every 0.75 s, coalesced by macOS, off when you turn the clipboard off).
 - **Pauses itself.** In Low Power Mode the animations stop, and while the screen is locked or asleep the background checks stop too.
 - **See for yourself.** *Settings → General → Battery* shows Goble Notch's live CPU and memory use.
-- **Native and small.** It's written in Swift with Apple frameworks only, has zero third-party dependencies, and the app binary stays under 4 MB.
+- **Native and small.** It's written in Swift with Apple frameworks only, and has zero third-party dependencies.
 
 ## Permissions & privacy
 
@@ -319,7 +311,7 @@ Nothing is asked at startup. Each feature asks the **first time you use it**, an
 | Automation | Controlling Apple Music / Spotify |
 | Full Disk Access | Notifications in the notch (read-only; nothing is saved or sent) |
 
-**Everything runs on your Mac.** Compression, conversion, OCR and background removal use Apple's built-in frameworks. There's no account, no analytics and no tracking. The only network requests are weather (Open-Meteo), Spotify cover art, a once-a-day check of this repository for a new version (you can turn it off), and, with Goble Pro, the licence server (activation and a renewal about once a month).
+**Everything runs on your Mac.** Compression, conversion, OCR and background removal use Apple's built-in frameworks. There's no account, no analytics and no tracking. The app goes online only for optional weather (Open-Meteo, plus Apple for the city name if you allow Location), Spotify cover art, synced lyrics from LRCLIB while music plays, and a daily update check against this repository (on by default; you can turn it off). Sync uses your own iCloud Drive. Your files never leave your Mac.
 
 ## Shortcuts
 
@@ -340,7 +332,7 @@ Change them in *Settings → Shortcuts*.
 
 **Does it work on Macs without a notch?** Yes. It draws a glass "virtual notch" in the menu bar, or you can hide it and use **⌥⌘Space**.
 
-**Intel Macs?** Yes, on macOS 14 or later, Goble Pro included. Intel Macs have no notch, so Goble draws its virtual notch. Intel has a separate download: **`GobleNotch-x.y.z-Intel.dmg`**. Each DMG holds only its own architecture, which keeps both small.
+**Intel Macs?** Yes, on macOS 14 or later, with every feature. Intel Macs have no notch, so Goble draws its virtual notch. Intel has a separate download: **`GobleNotch-x.y.z-Intel.dmg`**. Each DMG holds only its own architecture, which keeps both small.
 
 **Music isn't showing.** Apple Music and Spotify need no setup (allow the control prompt once). For anything else, `brew install media-control` and restart Goble Notch.
 
@@ -348,7 +340,7 @@ Change them in *Settings → Shortcuts*.
 
 **How do I update?** The app checks once a day and tells you. You can also click *Settings → General → Check Now*.
 
-**Is it really free?** Yes, and open source under GPL-3.0. Everything you can do by hand is free forever. [Goble Pro](#goble-pro) only adds new extras (agents in the notch, automations, lyrics, wardrobe, games, themes, sync). If it saves you time, see below. ☕
+**Is it really free?** Yes, and open source under GPL-3.0. Every feature, including Agent Island, Automations, lyrics, wardrobe, games, themes and Sync, is free, with no account. If it saves you time, see below. ☕
 
 **Does Agent Island change my Claude Code setup?** It adds a few entries to `~/.claude/settings.json` (a backup is saved next to it the first time) and removes exactly those when you disconnect. If Goble Notch isn't running, the hook does nothing and Claude Code behaves as usual. If you don't answer in the notch in time (45 s by default), the question goes back to the terminal.
 
@@ -356,7 +348,7 @@ Change them in *Settings → Shortcuts*.
 
 ## Support the project
 
-Goble Notch is made by one person, [Ghups](https://github.com/famaulana), in Indonesia, in spare time. It's free and will stay that way. If it saves you a few clicks a day, [Goble Pro](#goble-pro) is the best way to support it, or:
+Goble Notch is made by one person, [Ghups](https://github.com/famaulana), in Indonesia, in spare time. It's free and will stay that way. If it saves you a few clicks a day, you can support it here:
 
 <p align="center">
   <a href="https://trakteer.id/famaulana/gift" target="_blank"><img src="docs/assets/support-trakteer.svg" height="56" alt="Treat me on Trakteer"></a>
@@ -412,15 +404,15 @@ GobleNotch/
   Notch/             panel, geometry, pointer + shake detection, view model, multi-screen
   DesignSystem/      tokens, motion, notch shape, glass, components
   UI/                closed ears, open body (header, pager), drop zones
-  Core/Pro/          Goble Pro: licence + trial (ProStore), iCloud Drive sync
+  Core/Pro/          feature flags (everything unlocked), iCloud Drive sync; dormant licence code
   Features/          Shelf · Compression · ShakeToAct · Music · Notifications · Calendar ·
                      Widgets · Clipboard · Mirror · Apps · Play · MenuBar · Focus ·
-                     Agents (Pro) · Automations (Pro)
+                     Agents · Automations
   Settings/          Settings window, permissions
 GobleNotchTests/     unit tests
 docs/                implementation plan, design system, performance rules
-scripts/             bootstrap, release, size report, icon generator, Pro licence keys
-server/license-worker/  Cloudflare Worker that checks Pro keys (see its README)
+scripts/             bootstrap, release, size report, icon generator, (unused) licence keys
+server/license-worker/  Cloudflare Worker for licence keys (unused since 1.1.0 made everything free)
 ```
 
 ### Contributing
