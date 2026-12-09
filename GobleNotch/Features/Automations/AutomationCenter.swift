@@ -26,6 +26,12 @@ final class AutomationCenter {
         sources = [:]
         pending.values.forEach { $0.cancel() }
         pending = [:]
+        // Demo mode: sample watch folders show in Settings, but nothing is watched or moved.
+        if DemoMode.isEnabled {
+            processed = DemoData.automationProcessed
+            savedBytes = DemoData.automationSavedBytes
+            return
+        }
         guard let env, env.pro.has(.automations) else { return }
         for folder in env.settings.watchFolders where folder.enabled {
             watch(folder)

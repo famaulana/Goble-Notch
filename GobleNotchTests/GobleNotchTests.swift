@@ -757,3 +757,41 @@ final class FullScreenDetectorTests: XCTestCase {
         XCTAssertTrue(none.hide.isEmpty && none.show.isEmpty)
     }
 }
+
+final class DemoModeTests: XCTestCase {
+    /// The test host is launched without -GobleDemo: demo mode must be off.
+    func testDemoModeIsOffByDefault() {
+        XCTAssertFalse(DemoMode.isEnabled)
+    }
+
+    func testOnlyTheLaunchArgumentTurnsItOn() {
+        XCTAssertFalse(DemoMode.isEnabled(in: [:]))
+        XCTAssertFalse(DemoMode.isEnabled(in: ["GobleDemo": "NO"]))
+        XCTAssertFalse(DemoMode.isEnabled(in: ["GobleDemo": "maybe"]))
+        XCTAssertFalse(DemoMode.isEnabled(in: ["OtherFlag": "YES"]))
+        XCTAssertTrue(DemoMode.isEnabled(in: ["GobleDemo": "YES"]))
+        XCTAssertTrue(DemoMode.isEnabled(in: ["GobleDemo": "true"]))
+        XCTAssertTrue(DemoMode.isEnabled(in: ["GobleDemo": true]))
+    }
+
+    @MainActor
+    func testDemoDataIsNotEmpty() {
+        XCTAssertFalse(DemoData.tracks.isEmpty)
+        for track in DemoData.tracks {
+            guard case .synced(let lines) = DemoData.lyrics(for: track.title) else { return XCTFail("no lyrics for \(track.title)") }
+            XCTAssertFalse(lines.isEmpty)
+            XCTAssertLessThan(lines.last!.time, track.duration, "lyrics run past the end of \(track.title)")
+        }
+        let day = DemoData.calendar()
+        XCTAssertEqual(day.week.count, 7)
+        XCTAssertFalse(day.eventsByDay.isEmpty)
+        XCTAssertFalse(day.reminders.isEmpty)
+        // DemoData.clipboard() and shelfFiles look in ~/Desktop/Goble Demo: not called here, so the
+        // test host never triggers the Desktop-folder privacy prompt.
+        XCTAssertFalse(DemoData.notificationSequence().isEmpty)
+        XCTAssertFalse(DemoData.olderNotifications().isEmpty)
+        XCTAssertFalse(DemoData.agentSessions().isEmpty)
+        XCTAssertFalse(DemoData.agentSteps.isEmpty)
+        XCTAssertFalse(DemoData.quickNote.isEmpty)
+    }
+}

@@ -45,6 +45,12 @@ final class WeatherService: NSObject, CLLocationManagerDelegate {
     }
 
     func refreshIfStale(force: Bool = false) {
+        // Demo mode: a fixed forecast, so the video never shows (or asks for) the real location.
+        if DemoMode.isEnabled {
+            now = DemoData.weather(fahrenheit: settings?.useFahrenheit ?? false)
+            status = ""
+            return
+        }
         if !force, let n = now, Date.now.timeIntervalSince(n.fetched) < 30 * 60 { return }
         Task { await refresh() }
     }

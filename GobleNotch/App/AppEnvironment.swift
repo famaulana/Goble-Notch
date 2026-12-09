@@ -51,7 +51,8 @@ final class AppEnvironment {
         shelf = ShelfStore()
         compression = CompressionService()
         actions = FileActionRunner(compression: compression)
-        music = NowPlayingService()
+        // Demo mode: a fake in-memory player instead of Apple Music / Spotify / media-control.
+        music = DemoMode.isEnabled ? NowPlayingService(providers: [DemoMusicProvider()]) : NowPlayingService()
         calendar = CalendarService()
         mirror = MirrorService()
         apps = AppShortcutsStore()
@@ -72,6 +73,7 @@ final class AppEnvironment {
         notifications.env = self
         settings.isPro = { [weak self] in self?.pro.isPro ?? false }
         settings.isSupporter = { [weak self] in self?.pro.isSupporter ?? false }
+        if DemoMode.isEnabled { DemoData.apply(to: settings) }   // in memory: AppSettings doesn't save in demo mode
     }
 
     private var allFeatures: [NotchFeature] {
@@ -94,7 +96,7 @@ final class AppEnvironment {
         clipboard.setEnabled(settings.clipboardEnabled)
         shake.start()
         updates.onFound = { [weak self] r in self?.showToast("Goble Notch \(r.version) is available · Settings → General") }
-        updates.start()
+        if !DemoMode.isEnabled { updates.start() }    // no "update available" toast mid-recording
         automations.reconcile()
         sync.reconcile()
         // ProStore.everythingFree: no trial notice and no licence renewal (the server is shut down).
@@ -113,6 +115,7 @@ final class AppEnvironment {
             self.clipboard.setEnabled(!away && self.settings.clipboardEnabled)
             if !away { self.music.resync(); self.sync.resume(); self.proStatusChanged(); self.refreshProLicence(after: .seconds(5)) }
         }
+        if DemoMode.isEnabled { DemoDirector.shared.start(env: self) }
     }
 
     func feature(for page: PageID) -> NotchFeature? {

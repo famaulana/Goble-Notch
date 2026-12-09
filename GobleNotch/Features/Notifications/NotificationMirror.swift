@@ -70,6 +70,12 @@ final class NotificationMirror: NotchFeature {
         generation += 1
         let gen = generation
         guard env?.settings.notificationsEnabled == true else { status = .off; return }
+        // Demo mode: cards come from DemoData (DemoDirector); the real database is never opened.
+        if DemoMode.isEnabled {
+            status = .running
+            if items.isEmpty { items = DemoData.olderNotifications() }
+            return
+        }
         Task.detached(priority: .utility) {
             var probe: (path: String, maxID: Int64)?
             for p in Self.databasePaths() {
@@ -104,6 +110,8 @@ final class NotificationMirror: NotchFeature {
 
     /// Opens the app that sent it (macOS doesn't let other apps open the exact notification).
     func open(_ n: MirroredNotification) {
+        // Demo cards are fake: don't launch the real app on camera.
+        guard !DemoMode.isEnabled else { remove(n); return }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: n.bundleID) else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         remove(n)
@@ -116,6 +124,14 @@ final class NotificationMirror: NotchFeature {
             ?? NSImage(systemSymbolName: "bell.fill", accessibilityDescription: nil) ?? NSImage()
         icons[bundleID] = image
         return image
+    }
+
+    /// Demo mode: show one fake notification exactly like a real new one (ears + peek card).
+    func demoDeliver(_ n: MirroredNotification) {
+        guard DemoMode.isEnabled else { return }
+        let fresh = MirroredNotification(id: max(lastID, 0) + 1, bundleID: n.bundleID, appName: n.appName,
+                                         title: n.title, subtitle: n.subtitle, body: n.body, date: .now)
+        add([fresh])
     }
 
     // MARK: Watching

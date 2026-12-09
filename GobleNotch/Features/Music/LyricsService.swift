@@ -38,6 +38,8 @@ final class LyricsService {
         guard key != currentKey else { return }
         currentKey = key
         task?.cancel()
+        // Demo mode: invented lyrics from DemoData. No network, no disk cache.
+        if DemoMode.isEnabled { lyrics = DemoData.lyrics(for: np.title); return }
         if let hit = memory[key] ?? Self.readCache(key) {
             remember(key, hit)
             lyrics = hit

@@ -29,7 +29,7 @@ final class SyncService {
     }
 
     private var active: Bool {
-        guard let env else { return false }
+        guard !DemoMode.isEnabled, let env else { return false }   // demo mode never touches iCloud Drive
         return env.settings.syncEnabled && env.pro.has(.sync) && Self.iCloudDriveAvailable
     }
 

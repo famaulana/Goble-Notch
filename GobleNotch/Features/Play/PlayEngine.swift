@@ -49,21 +49,21 @@ final class PlayEngine: NotchFeature {
     func feed() {
         world.feed()
         lastFed = .now
-        UserDefaults.standard.set(lastFed, forKey: "pip.fed")
+        if !DemoMode.isEnabled { UserDefaults.standard.set(lastFed, forKey: "pip.fed") }
         flash(.eating)
     }
 
     func pet() {
         world.pat()
         lastPetted = .now
-        UserDefaults.standard.set(lastPetted, forKey: "pip.petted")
+        if !DemoMode.isEnabled { UserDefaults.standard.set(lastPetted, forKey: "pip.petted") }
         flash(.happy)
     }
 
     /// A fetch or game round counts as attention.
     func played() {
         lastPetted = .now
-        UserDefaults.standard.set(lastPetted, forKey: "pip.petted")
+        if !DemoMode.isEnabled { UserDefaults.standard.set(lastPetted, forKey: "pip.petted") }
     }
 
     func highScore(for mode: Mode) -> Int { highScores[mode] ?? 0 }
@@ -72,7 +72,7 @@ final class PlayEngine: NotchFeature {
         played()
         guard score > highScore(for: mode) else { return }
         highScores[mode] = score
-        UserDefaults.standard.set(score, forKey: mode.scoreKey)
+        if !DemoMode.isEnabled { UserDefaults.standard.set(score, forKey: mode.scoreKey) }
     }
 
     private func flash(_ state: PetState) {

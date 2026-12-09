@@ -81,6 +81,13 @@ final class AgentHub: NotchFeature {
     /// Start or stop to match Settings + Pro. Safe to call any time.
     func reconcile() {
         guard let env else { return }
+        // Demo mode: fake sessions in memory. The server (ports 47823+) never starts and
+        // ~/.claude / ~/.codex hooks are never read or written.
+        if DemoMode.isEnabled {
+            running = true
+            if sessions.isEmpty { sessions = DemoData.agentSessions() }
+            return
+        }
         let want = env.settings.agentsEnabled && env.pro.has(.agents)
         if want && server == nil {
             let token = Self.token
@@ -363,18 +370,47 @@ final class AgentHub: NotchFeature {
         sessions[i].updated = .now
     }
 
+    // MARK: Demo mode
+
+    static let demoHooksMessage = "Demo mode: Claude Code and Codex hooks are left untouched."
+
+    /// ⌃⌥⌘A in demo mode: the working Claude Code session asks to run a command.
+    func demoAsk() {
+        guard DemoMode.isEnabled, asks.isEmpty else { return }
+        let id = DemoData.claudeSessionID
+        if !sessions.contains(where: { $0.id == id }) { sessions = DemoData.agentSessions() + sessions }
+        let what = Self.describe(tool: "Bash", input: ["command": DemoData.agentAskCommand])
+        update(id) { s in s.state = .needsYou; s.detail = "Wants to \(what.action)" }
+        sessions.sort { $0.updated > $1.updated }
+        asks.append(AgentAsk(sessionID: id, agent: .claude, project: sessions.first { $0.id == id }?.project ?? "",
+                             tool: what.action, summary: what.detail, asked: .now))
+        chime("Tink")
+        if env?.settings.agentAutoOpen == true { env?.onAgentNeedsYou?() }
+    }
+
+    /// Demo mode, every few seconds: the working session moves on to its next step.
+    func demoAdvance(step: Int) {
+        guard DemoMode.isEnabled, asks.isEmpty,
+              let s = sessions.first(where: { $0.id == DemoData.claudeSessionID }) else { return }
+        let steps = DemoData.agentSteps
+        update(s.id) { $0.state = .working; $0.detail = steps[step % steps.count] }
+    }
+
     // MARK: Connect / disconnect (Settings → Agent Island)
 
     func connectClaude() {
+        guard !DemoMode.isEnabled else { lastError = Self.demoHooksMessage; return }
         do { try AgentHooks.connectClaude(); lastError = nil }
         catch { lastError = "Couldn't update ~/.claude/settings.json (\(error.localizedDescription)). Nothing was changed." }
     }
 
     func disconnectClaude() {
+        guard !DemoMode.isEnabled else { lastError = Self.demoHooksMessage; return }
         do { try AgentHooks.disconnectClaude() } catch { lastError = error.localizedDescription }
     }
 
     func connectCodex() {
+        guard !DemoMode.isEnabled else { lastError = Self.demoHooksMessage; return }
         do {
             if try AgentHooks.connectCodex() == .alreadyHasNotify {
                 lastError = "Codex already runs another notify program, so Goble left ~/.codex/config.toml alone."
@@ -383,6 +419,7 @@ final class AgentHub: NotchFeature {
     }
 
     func disconnectCodex() {
+        guard !DemoMode.isEnabled else { lastError = Self.demoHooksMessage; return }
         do { try AgentHooks.disconnectCodex() } catch { lastError = error.localizedDescription }
     }
 }

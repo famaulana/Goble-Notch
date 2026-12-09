@@ -305,7 +305,7 @@ final class AppSettings {
                     "disabledShakeActions", "compressionLevel", "jpegQuality", "aggressiveQuality", "maxImageDimension", "clipboardEnabled",
                     "clipboardLimit", "menuBarHiding", "petOnVirtualNotch", "petSpecies", "petColor", "weatherCity",
                     "useFahrenheit", "widgetCards", "todaySide", "petHat", "petSkin", "glassTheme", "showLyrics",
-                    "agentAutoOpen", "agentWaitSeconds", "agentSounds"] {
+                    "agentAutoOpen", "agentWaitSeconds", "agentSounds"] where !DemoMode.isEnabled {
             defaults.removeObject(forKey: key)
         }
         let fresh = AppSettings()
@@ -327,9 +327,14 @@ final class AppSettings {
         agentAutoOpen = true; agentWaitSeconds = 45; agentSounds = true
     }
 
-    private func save(_ value: Any, _ key: String) { defaults.set(value, forKey: key) }
+    /// Demo mode (Core/DemoMode.swift) changes settings in memory only: nothing is saved.
+    private func save(_ value: Any, _ key: String) {
+        guard !DemoMode.isEnabled else { return }
+        defaults.set(value, forKey: key)
+    }
 
     private func saveCodable<T: Encodable>(_ value: T, _ key: String) {
+        guard !DemoMode.isEnabled else { return }
         if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
     }
 

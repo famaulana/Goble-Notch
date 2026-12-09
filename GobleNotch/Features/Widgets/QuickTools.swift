@@ -16,9 +16,13 @@ final class NotesStore {
         return dir.appendingPathComponent("notes.txt")
     }()
 
-    init() { text = (try? String(contentsOf: Self.url, encoding: .utf8)) ?? "" }
+    init() {
+        // Demo mode: sample text in memory; the real notes file is neither read nor written.
+        text = DemoMode.isEnabled ? DemoData.quickNote : (try? String(contentsOf: Self.url, encoding: .utf8)) ?? ""
+    }
 
     private func scheduleSave() {
+        guard !DemoMode.isEnabled else { return }
         saveTask?.cancel()
         let snapshot = text
         saveTask = Task {
@@ -37,7 +41,9 @@ final class ColorPickerStore {
     private(set) var recent: [String]
     @ObservationIgnored private let key = "colorPicker.recent"
 
-    init() { recent = UserDefaults.standard.stringArray(forKey: "colorPicker.recent") ?? [] }
+    init() {
+        recent = DemoMode.isEnabled ? DemoData.recentColors : UserDefaults.standard.stringArray(forKey: "colorPicker.recent") ?? []
+    }
 
     func pick(onPicked: @escaping (String) -> Void) {
         NSColorSampler().show { [weak self] color in
@@ -60,7 +66,7 @@ final class ColorPickerStore {
         recent.removeAll { $0 == hex }
         recent.insert(hex, at: 0)
         recent = Array(recent.prefix(6))
-        UserDefaults.standard.set(recent, forKey: key)
+        if !DemoMode.isEnabled { UserDefaults.standard.set(recent, forKey: key) }
     }
 }
 
