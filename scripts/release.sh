@@ -148,7 +148,7 @@ build_variant() {
 
   # Keep the dSYM for crash symbolication.
   ditto -c -k --keepParent "$archive/dSYMs" "$DIST/GobleNotch-$version$suffix-dSYMs.zip" 2>/dev/null || true
-  shasum -a 256 "$dmg" | tee "$dmg.sha256"
+  (cd "$(dirname "$dmg")" && shasum -a 256 "$(basename "$dmg")") | tee "$dmg.sha256"   # bare filename: works with shasum -c anywhere
   DMGS+=("$dmg")
 }
 
