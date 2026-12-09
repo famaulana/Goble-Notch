@@ -24,17 +24,33 @@ struct WeatherNow: Equatable {
 final class WeatherService: NSObject, CLLocationManagerDelegate {
     private(set) var now: WeatherNow?
     private(set) var status = "Loading weather…"
-    @ObservationIgnored private let manager = CLLocationManager()
+    /// Created on first location need (not at launch): a CLLocationManager fires an auth
+    /// callback on creation, which used to trigger a weather fetch at every launch.
+    @ObservationIgnored private var _manager: CLLocationManager?
     @ObservationIgnored private var pendingLocation: CheckedContinuation<CLLocation?, Never>?
+    /// Last auth status seen; a refetch only happens on a transition to "authorized".
+    @ObservationIgnored private var lastAuth: CLAuthorizationStatus?
     @ObservationIgnored weak var settings: AppSettings?
+    /// Set by WidgetsHub while the Widgets page is visible.
+    @ObservationIgnored var pageActive = false
 
-    override init() {
-        super.init()
-        manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyKilometer
+    private var manager: CLLocationManager {
+        if let m = _manager { return m }
+        let m = CLLocationManager()
+        m.delegate = self
+        m.desiredAccuracy = kCLLocationAccuracyKilometer
+        lastAuth = m.authorizationStatus
+        _manager = m
+        return m
     }
 
     func refreshIfStale(force: Bool = false) {
+        // Demo mode: a fixed forecast, so the video never shows (or asks for) the real location.
+        if DemoMode.isEnabled {
+            now = DemoData.weather(fahrenheit: settings?.useFahrenheit ?? false)
+            status = ""
+            return
+        }
         if !force, let n = now, Date.now.timeIntervalSince(n.fetched) < 30 * 60 { return }
         Task { await refresh() }
     }
@@ -119,7 +135,13 @@ final class WeatherService: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
         Task { @MainActor in
             let s = m.authorizationStatus
-            if s != .notDetermined && s != .denied && s != .restricted { self.refreshIfStale(force: true) }
+            let authorized = s != .notDetermined && s != .denied && s != .restricted
+            let wasAuthorized = self.lastAuth.map { $0 != .notDetermined && $0 != .denied && $0 != .restricted } ?? false
+            self.lastAuth = s
+            // Only refetch when access was just granted and someone is waiting for weather.
+            if authorized && !wasAuthorized && (self.pendingLocation != nil || self.pageActive) {
+                self.refreshIfStale(force: true)
+            }
         }
     }
 

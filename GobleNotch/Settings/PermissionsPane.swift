@@ -10,9 +10,12 @@ import SwiftUI
 /// Settings shows up here without relaunching.
 struct PermissionsPane: View {
     @Environment(AppEnvironment.self) private var env
+    /// One manager for status reads (was two new ones per 2 s tick). Created on first show.
+    @MainActor private static let locationManager = CLLocationManager()
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 2)) { _ in
+            let location = Self.locationManager.authorizationStatus
             Form {
                 Section {
                     row("Accessibility", "accessibility",
@@ -31,9 +34,13 @@ struct PermissionsPane: View {
                         ask: { Task { _ = await AVCaptureDevice.requestAccess(for: .video) } }, pane: "Privacy_Camera")
                     row("Location", "location",
                         why: "Local weather. Optional: you can type a city in Settings → Widgets instead.",
-                        granted: ![.notDetermined, .denied, .restricted].contains(CLLocationManager().authorizationStatus),
-                        undecided: CLLocationManager().authorizationStatus == .notDetermined,
+                        granted: ![.notDetermined, .denied, .restricted].contains(location),
+                        undecided: location == .notDetermined,
                         ask: nil, pane: "Privacy_LocationServices")
+                    row("Full Disk Access", "bell.badge",
+                        why: "Only for showing other apps' notifications in the notch (Settings → Notifications). Read-only.",
+                        granted: env.notifications.status == .running ? true : (env.settings.notificationsEnabled ? false : nil),
+                        undecided: false, ask: nil, pane: "Privacy_AllFiles")
                     row("Automation (Music, Spotify)", "music.note",
                         why: "Play/pause, skip and cover art. macOS asks the first time you press a control.",
                         granted: nil, undecided: false, ask: nil, pane: "Privacy_Automation")

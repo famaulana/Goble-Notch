@@ -200,6 +200,12 @@ final class MenuBarHider: NotchFeature {
     }
 
     func refreshHiddenItems() {
+        // Demo mode: a believable row of app icons; Accessibility isn't queried.
+        if DemoMode.isEnabled {
+            accessibilityTrusted = true
+            hiddenItems = DemoData.hiddenMenuItems()
+            return
+        }
         accessibilityTrusted = AXIsProcessTrusted()
         guard accessibilityTrusted, let screen = NSScreen.main else { hiddenItems = []; return }
         let notchRect = notchRect(on: screen)
@@ -226,6 +232,7 @@ final class MenuBarHider: NotchFeature {
     }
 
     func activate(_ item: HiddenMenuItem) {
+        guard !DemoMode.isEnabled else { barPanel?.orderOut(nil); return }
         let wasCollapsed = isCollapsed
         if wasCollapsed { setCollapsed(false) }
         barPanel?.orderOut(nil)

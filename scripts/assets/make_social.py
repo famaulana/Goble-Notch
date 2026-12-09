@@ -83,7 +83,7 @@ def main(root="."):
     y += 76 * SS
     d.text((tx, y), "The all-in-one notch app for Mac", font=sub, fill=(142, 142, 147, 255))
     y += 42 * SS
-    d.text((tx, y), "Free & open source  ·  Apple Silicon  ·  macOS 14+", font=sub, fill=(142, 142, 147, 255))
+    d.text((tx, y), "Free & open source  ·  Apple Silicon & Intel  ·  macOS 14+", font=sub, fill=(142, 142, 147, 255))
 
     out = img.resize((W, H), Image.LANCZOS).convert("RGB")
     os.makedirs(os.path.join(root, "docs/assets"), exist_ok=True)

@@ -27,7 +27,7 @@ Status legend: ✅ in the skeleton · 🟡 skeleton exists, needs finishing · �
 
 | Item | Status | Acceptance |
 |---|---|---|
-| XcodeGen project, arm64-only, macOS 14+, zero packages, size-report script | ✅ | `scripts/bootstrap.sh` opens Xcode; `scripts/size-report.sh` passes with a binary < 4 MB |
+| XcodeGen project, arm64 by default (separate x86_64 Intel release build), macOS 14+, zero packages, size-report script | ✅ | `scripts/bootstrap.sh` opens Xcode; `scripts/size-report.sh` passes with a binary < 4 MB |
 | Non-activating `NotchPanel`, fixed frame, click-through outside the shape | ✅ | Typing in TextEdit while hovering/clicking the notch never loses the caret |
 | `NotchGeometry`: hardware notch + virtual pill, multi-display, screen-change rebuild | ✅ | Correct on a 14"/16" MBP, a MacBook Air M1, and an external display; survives lid close and plug/unplug |
 | One `PointerMonitor` (hover, file drag, shake source) | ✅ | Only 1 global + 1 local monitor in the app (`grep addGlobalMonitor`; the Esc monitor exists only while bubbles show) |

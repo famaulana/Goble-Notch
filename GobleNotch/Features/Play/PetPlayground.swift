@@ -251,7 +251,7 @@ final class FetchWorld {
         let fast = mode == .chase || mode == .carry || mode == .goEat
         let frame: PixelPet.Frame = moving ? (Int(t * (fast ? 10 : 6)) % 2 == 0 ? .walkA : .walkB) : .sit
         let origin = CGPoint(x: (petX - petW / 2).rounded(), y: (ground - petH - hop).rounded())
-        PixelPet.draw(&gc, species: look.species, color: look.color, frame: frame,
+        PixelPet.draw(&gc, look: look, frame: frame,
                       eyesClosed: [.celebrate, .petted, .eating].contains(mode), origin: origin,
                       pixel: Self.pixel, facingLeft: facingLeft)
 

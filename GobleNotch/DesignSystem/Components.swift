@@ -40,22 +40,23 @@ struct PressScaleStyle: ButtonStyle {
 
 /// Page dots at the bottom center.
 struct PageDots: View {
-    let pages: [PageID]
-    let current: PageID
-    var select: (PageID) -> Void
+    let groups: [PageGroup]
+    let current: PageGroup
+    var select: (PageGroup) -> Void
 
     var body: some View {
         HStack(spacing: 6) {
-            ForEach(pages) { page in
-                Button { select(page) } label: {
+            ForEach(groups) { group in
+                Button { select(group) } label: {
                     Capsule()
-                        .fill(page == current ? Tokens.Color.text : Tokens.Color.textTertiary)
-                        .frame(width: page == current ? 14 : 5, height: 5)
+                        .fill(group == current ? Tokens.Color.text : Tokens.Color.textTertiary)
+                        .frame(width: group == current ? 14 : 5, height: 5)
                         .frame(height: 12)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(page.title)
+                .help(group.title)
+                .accessibilityLabel(group.title)
             }
         }
         .animation(.page, value: current)

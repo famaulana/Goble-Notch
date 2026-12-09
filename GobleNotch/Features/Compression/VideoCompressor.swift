@@ -15,6 +15,13 @@ enum VideoCompressor {
                          suffix: "", type: .mp4, onlyIfSmaller: false, progress: progress)
     }
 
+    /// One export at a given AVAssetExportSession preset (Automations presets walk down a ladder of these).
+    static func export(_ url: URL, preset: String, suffix: String,
+                       progress: @escaping @Sendable (Double) -> Void) async throws -> URL? {
+        try await export(AVURLAsset(url: url), preset: preset, original: url, suffix: suffix,
+                         type: .mp4, onlyIfSmaller: false, progress: progress)
+    }
+
     /// Drop every audio track.
     static func mute(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL? {
         let asset = AVURLAsset(url: url)

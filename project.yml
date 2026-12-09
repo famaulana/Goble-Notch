@@ -14,7 +14,9 @@ settings:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: targeted
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    # Apple Silicon only → no x86_64 slice, ~half the binary.
+    # Default (dev + the main DMG) is arm64 only → no x86_64 slice, ~half the binary.
+    # The Intel release DMG is a separate build: scripts/release.sh overrides
+    # `ARCHS=x86_64 EXCLUDED_ARCHS=""` on the xcodebuild command line (command-line settings win).
     ARCHS: arm64
     EXCLUDED_ARCHS: x86_64
     ENABLE_HARDENED_RUNTIME: YES
@@ -36,6 +38,7 @@ targets:
       - sdk: Vision.framework
       - sdk: CoreLocation.framework
       - sdk: ServiceManagement.framework
+      - sdk: libsqlite3.tbd
     settings:
       base:
         PRODUCT_NAME: "Goble Notch"
@@ -44,8 +47,8 @@ targets:
         INFOPLIST_FILE: Config/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: Config/GobleNotch.entitlements
-        MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "100"
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "110"
         MTL_FAST_MATH: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Release signing: scripts/release.sh passes DEVELOPMENT_TEAM + "Developer ID Application".
@@ -56,7 +59,7 @@ targets:
           SWIFT_OPTIMIZATION_LEVEL: "-Onone"
         Release:
           SWIFT_COMPILATION_MODE: wholemodule
-          SWIFT_OPTIMIZATION_LEVEL: "-O"      # "-Osize" if the 4 MB budget gets tight
+          SWIFT_OPTIMIZATION_LEVEL: "-Osize"  # ~11 % smaller binary than -O; hot paths live in system frameworks
           LLVM_LTO: YES_THIN
           GCC_OPTIMIZATION_LEVEL: s
           STRIP_INSTALLED_PRODUCT: YES
@@ -67,6 +70,7 @@ targets:
           # Setting it to none makes the Release app crash at launch.
           SWIFT_REFLECTION_METADATA_LEVEL: all
           ENABLE_TESTABILITY: NO
+          # Drop load commands for linked dylibs nothing references (fewer dyld loads at launch).
 
   GobleNotchTests:
     type: bundle.unit-test

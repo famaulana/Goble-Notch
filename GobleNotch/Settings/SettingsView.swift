@@ -5,14 +5,20 @@ import SwiftUI
 /// Settings window: sidebar of sections; every option has a one-line explanation under it.
 struct SettingsView: View {
     @Environment(AppEnvironment.self) private var env
-    @State private var section: Section = .general
+    @State private var section: Section = SettingsView.lastSection
+    /// The window's view tree is released on close; reopening returns to the same section.
+    @MainActor private static var lastSection: Section = .general
 
     enum Section: String, CaseIterable, Identifiable {
-        case general, pages, look, ears, widgets, shake, files, clipboard, shortcuts, menuBar, permissions
+        case general, pro, pages, look, ears, widgets, notifications, shake, files, automations, agents, clipboard, shortcuts, menuBar, permissions
         var id: Self { self }
         var title: String {
             switch self {
             case .general: "General"
+            case .pro: ProStore.everythingFree ? "Sync" : "Goble Pro"   // everything free: only Sync is left
+            case .automations: "Automations"
+            case .agents: "Agent Island"
+            case .notifications: "Notifications"
             case .pages: "Pages"
             case .look: "Look & Motion"
             case .ears: "Live Activities"
@@ -28,6 +34,10 @@ struct SettingsView: View {
         var symbol: String {
             switch self {
             case .general: "gearshape"
+            case .pro: ProStore.everythingFree ? "arrow.triangle.2.circlepath.icloud" : "sparkles"
+            case .automations: "wand.and.stars"
+            case .agents: "terminal"
+            case .notifications: "bell.badge"
             case .pages: "rectangle.split.3x1"
             case .look: "paintbrush"
             case .ears: "capsule.tophalf.filled"
@@ -52,6 +62,10 @@ struct SettingsView: View {
             Group {
                 switch section {
                 case .general: GeneralPane()
+                case .pro: ProPane()
+                case .automations: AutomationsPane()
+                case .agents: AgentsPane()
+                case .notifications: NotificationsPane()
                 case .pages: PagesPane()
                 case .look: LookPane()
                 case .ears: EarsPane()
@@ -68,11 +82,21 @@ struct SettingsView: View {
             .navigationTitle(section.title)
         }
         .frame(minWidth: 720, minHeight: 520)
+        .onAppear(perform: takeRequestedSection)
+        .onChange(of: env.requestedSettingsSection) { _, _ in takeRequestedSection() }
+        .onChange(of: section) { _, new in Self.lastSection = new }
+    }
+
+    /// "See Goble Pro" and similar buttons ask for a section before opening the window.
+    private func takeRequestedSection() {
+        guard let wanted = env.requestedSettingsSection else { return }
+        section = wanted
+        env.requestedSettingsSection = nil
     }
 }
 
 /// Grey explanation line under a control.
-private struct Hint: View {
+struct Hint: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
@@ -176,6 +200,9 @@ private struct GeneralPane: View {
                 }
                 .onChange(of: s.nonNotchStyle) { _, _ in env.onDisplaySettingsChanged?() }
                 Hint("External monitors and older MacBooks have no notch; Goble Notch can draw a glass pill there instead.")
+                Toggle("Hide in full screen (movies, games, presentations)", isOn: $s.hideInFullScreen)
+                    .onChange(of: s.hideInFullScreen) { _, _ in env.onDisplaySettingsChanged?() }
+                Hint("Only on the display with the full-screen app. \(s.notchHotkey.display) still opens it.")
             } header: { Text("Displays") }
 
             Section {
@@ -207,16 +234,14 @@ private struct GeneralPane: View {
 
 private struct PagesPane: View {
     @Environment(AppEnvironment.self) private var env
-    @State private var order: [PageID] = []
 
     var body: some View {
         @Bindable var s = env.settings
         Form {
-            Section {
-                List {
-                    ForEach(order) { page in
+            ForEach(PageGroup.allCases) { group in
+                Section {
+                    ForEach(group.tabs) { page in
                         HStack(spacing: 10) {
-                            Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
                             Image(systemName: page.symbol).frame(width: 20).foregroundStyle(Color.accentColor)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(page.title)
@@ -231,16 +256,13 @@ private struct PagesPane: View {
                         }
                         .padding(.vertical, 2)
                     }
-                    .onMove { from, to in
-                        order.move(fromOffsets: from, toOffset: to)
-                        s.enabledPages = order.filter { s.enabledPages.contains($0) }
-                    }
+                } header: {
+                    Text(group.tabs.count > 1 ? "\(group.title) · tabs in one stop" : group.title)
                 }
-                .frame(minHeight: 330)
-            } header: {
-                Text("Drag to reorder · switch off pages you don't use")
-            } footer: {
-                Hint("Swipe left/right in the notch (or use the dots) to move between pages in this order.")
+            }
+
+            Section {
+                Hint("Swipe left/right in the notch (or click the dots) to move between these stops. Stops with more than one page show small tabs at the top left. Switch off a page you don't use; a stop with nothing left disappears.")
             }
 
             Section {
@@ -249,15 +271,15 @@ private struct PagesPane: View {
                 Hint("You can always press ? in the notch's top-right corner.")
             } header: { Text("Help") }
         }
-        .onAppear {
-            order = env.settings.enabledPages + PageID.allCases.filter { !env.settings.enabledPages.contains($0) }
-        }
     }
 
     private func setEnabled(_ page: PageID, _ on: Bool) {
         let s = env.settings
-        if on { s.enabledPages = order.filter { s.enabledPages.contains($0) || $0 == page } }
-        else if s.enabledPages.count > 1 { s.enabledPages.removeAll { $0 == page } }
+        if on {
+            if !s.enabledPages.contains(page) { s.enabledPages.append(page) }
+        } else if s.enabledPages.count > 1 {
+            s.enabledPages.removeAll { $0 == page }
+        }
     }
 }
 
@@ -285,6 +307,25 @@ private struct LookPane: View {
                             .frame(width: 220)
                     }
                     Hint("How much of your wallpaper glows through the open notch.")
+                    LabeledContent {
+                        HStack(spacing: 8) {
+                            ForEach(GlassTheme.allCases) { theme in
+                                let locked = theme.isPro && !env.pro.has(.themes)
+                                Button {
+                                    if locked { env.openSettings(.pro) } else { s.glassTheme = theme }
+                                } label: {
+                                    Circle().fill(theme.swatch).frame(width: 20, height: 20)
+                                        .overlay(Circle().strokeBorder(.white, lineWidth: s.glassTheme == theme && !locked ? 2 : 0))
+                                        .overlay { if locked { Image(systemName: "lock.fill").font(.system(size: 8)).foregroundStyle(.white) } }
+                                }
+                                .buttonStyle(.plain)
+                                .help(theme.isPro && !ProStore.everythingFree ? "\(theme.title) (Pro)" : theme.title)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 6) { Text("Theme"); if !env.pro.has(.themes) { ProBadge() } }
+                    }
+                    Hint("A tint mixed into the glass. Smoke is the classic look.")
                     Toggle("Blur only after the open animation", isOn: $s.deferGlassUntilSettled)
                     Hint("Turn on if opening ever feels choppy on your Mac.")
                 }

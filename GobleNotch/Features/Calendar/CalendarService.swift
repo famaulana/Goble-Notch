@@ -39,10 +39,19 @@ final class CalendarService: NotchFeature {
     private(set) var remindersAuthorized = false
     private(set) var reminders: [ReminderItem] = []
 
-    @ObservationIgnored private let store = EKEventStore()
+    /// Created on first use (fetch, access request, add) rather than at launch.
+    @ObservationIgnored private var _store: EKEventStore?
     @ObservationIgnored private var changeObserver: NSObjectProtocol?
+    @ObservationIgnored private var changeDebounce: Task<Void, Never>?
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
     @ObservationIgnored private var lastFetch: Date?
+
+    private var store: EKEventStore {
+        if let s = _store { return s }
+        let s = EKEventStore()
+        _store = s
+        return s
+    }
 
     var page: PageID? { .today }
 
@@ -53,12 +62,30 @@ final class CalendarService: NotchFeature {
     }
 
     func start() {
+        if DemoMode.isEnabled { loadDemo(); return }
         authorized = EKEventStore.authorizationStatus(for: .event) == .fullAccess
         remindersAuthorized = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
-        changeObserver = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh(force: true) }
+        if authorized || remindersAuthorized {
+            observeStoreChanges()
+            refresh(force: true)
         }
-        if authorized || remindersAuthorized { refresh(force: true) }
+    }
+
+    /// EKEventStoreChanged often arrives in bursts (sync); coalesce into one refetch ~1 s later.
+    /// Registered only once Calendar or Reminders access exists (no store needed before that).
+    private func observeStoreChanges() {
+        guard changeObserver == nil else { return }
+        changeObserver = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.changeDebounce?.cancel()
+                self.changeDebounce = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(1))
+                    guard !Task.isCancelled else { return }
+                    self?.refresh(force: true)
+                }
+            }
+        }
     }
 
     func pageWillAppear() {
@@ -67,16 +94,18 @@ final class CalendarService: NotchFeature {
     }
 
     func requestAccess() {
+        guard !DemoMode.isEnabled else { return }
         Task {
             authorized = (try? await store.requestFullAccessToEvents()) ?? false
-            if authorized { refresh(force: true) }
+            if authorized { observeStoreChanges(); refresh(force: true) }
         }
     }
 
     func requestRemindersAccess() {
+        guard !DemoMode.isEnabled else { return }
         Task {
             remindersAuthorized = (try? await store.requestFullAccessToReminders()) ?? false
-            if remindersAuthorized { refresh(force: true) }
+            if remindersAuthorized { observeStoreChanges(); refresh(force: true) }
         }
     }
 
@@ -86,6 +115,7 @@ final class CalendarService: NotchFeature {
 
     /// Opens the event in Calendar.app.
     func open(_ event: DayEvent) {
+        guard !DemoMode.isEnabled else { return }     // demo events aren't in Calendar.app
         let encoded = event.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? event.id
         if let url = URL(string: "ical://ekevent/\(encoded)?method=show&options=more") {
             NSWorkspace.shared.open(url)
@@ -93,6 +123,7 @@ final class CalendarService: NotchFeature {
     }
 
     func join(_ event: DayEvent) {
+        guard !DemoMode.isEnabled else { return }     // demo meeting links go nowhere
         if let url = event.joinURL { NSWorkspace.shared.open(url) }
     }
 
@@ -121,6 +152,10 @@ final class CalendarService: NotchFeature {
         }
         if title.isEmpty { title = "New event" }
 
+        if DemoMode.isEnabled {
+            return demoAdd(title: title, start: start, duration: duration, allDay: allDay)
+        }
+
         let event = EKEvent(eventStore: store)
         event.title = title
         event.startDate = start
@@ -141,6 +176,12 @@ final class CalendarService: NotchFeature {
     }
 
     func toggle(_ reminder: ReminderItem) {
+        if DemoMode.isEnabled {
+            if let i = reminders.firstIndex(where: { $0.id == reminder.id }) {
+                withNotchAnimation(.notchQuick) { reminders[i].done.toggle() }
+            }
+            return
+        }
         guard let r = store.calendarItem(withIdentifier: reminder.id) as? EKReminder else { return }
         r.isCompleted.toggle()
         try? store.save(r, commit: true)
@@ -152,6 +193,12 @@ final class CalendarService: NotchFeature {
     func addReminder(_ text: String) {
         let title = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard remindersAuthorized, !title.isEmpty else { return }
+        if DemoMode.isEnabled {
+            let item = ReminderItem(id: "demo-reminder-\(UUID().uuidString)", title: title, due: .now,
+                                    color: Tokens.Color.accentBlue, done: false)
+            withNotchAnimation(.notchQuick) { reminders.insert(item, at: 0) }
+            return
+        }
         let r = EKReminder(eventStore: store)
         r.title = title
         r.calendar = store.defaultCalendarForNewReminders()
@@ -164,6 +211,7 @@ final class CalendarService: NotchFeature {
 
     /// Cached: re-fetch at most once a minute unless the store changed.
     private func refresh(force: Bool) {
+        guard !DemoMode.isEnabled else { return }
         if !force, let last = lastFetch, Date.now.timeIntervalSince(last) < 60 { return }
         lastFetch = .now
         if authorized { fetchEvents() }
@@ -203,11 +251,40 @@ final class CalendarService: NotchFeature {
         }
     }
 
+    // MARK: Demo mode (in memory only, EventKit is never touched)
+
+    private func loadDemo() {
+        let day = DemoData.calendar()
+        authorized = true
+        remindersAuthorized = true
+        week = day.week
+        eventsByDay = day.eventsByDay
+        reminders = day.reminders
+        nextEvent = eventsByDay.values.joined().filter { !$0.isAllDay && $0.end > .now }.min { $0.start < $1.start }
+        scheduleMeetingEar()
+    }
+
+    private func demoAdd(title: String, start: Date, duration: TimeInterval, allDay: Bool) -> String {
+        let cal = Calendar.current
+        let event = DayEvent(id: "demo-\(UUID().uuidString)", title: title, start: start, end: start.addingTimeInterval(duration),
+                             color: Tokens.Color.accentBlue, isAllDay: allDay, joinURL: nil)
+        let key = cal.startOfDay(for: start)
+        eventsByDay[key, default: []].append(event)
+        eventsByDay[key]?.sort { ($0.isAllDay ? 0 : 1, $0.start) < ($1.isAllDay ? 0 : 1, $1.start) }
+        selectedDay = key
+        let when = allDay ? start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                          : start.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+        return "Added “\(title)” · \(when)"
+    }
+
     private static let meetingHosts = ["zoom.us", "meet.google.com", "teams.microsoft.com", "teams.live.com",
                                        "webex.com", "whereby.com", "meet.jit.si"]
 
+    /// Built once: NSDataDetector creation is expensive and it is called per event per fetch.
+    private static let linkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     private static func meetingLink(in texts: [String?]) -> URL? {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        guard let detector = linkDetector else { return nil }
         for text in texts.compactMap({ $0 }) {
             for m in detector.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                 if let url = m.url, let host = url.host?.lowercased(),

@@ -14,8 +14,17 @@ enum FileAction: Hashable, Identifiable {
     case toMP4, toGIF, mute, speedUp
     case mergePDFs
     case shelf, airDrop, zip, copyPath
+    /// A saved preset (Goble Pro → Automations).
+    case preset(CompressionPreset)
 
     var id: String { title }
+
+    var isCompression: Bool {
+        switch self {
+        case .compress, .preset: true
+        default: false
+        }
+    }
 
     var title: String {
         switch self {
@@ -34,6 +43,7 @@ enum FileAction: Hashable, Identifiable {
         case .airDrop: "AirDrop"
         case .zip: "Zip"
         case .copyPath: "Copy path"
+        case .preset(let p): p.name
         }
     }
 
@@ -69,6 +79,7 @@ enum FileAction: Hashable, Identifiable {
         case .airDrop: "airplayaudio"
         case .zip: "doc.zipper"
         case .copyPath: "link"
+        case .preset(let p): p.symbol
         }
     }
 }
@@ -110,12 +121,16 @@ enum FileActionCatalog {
     }
 
     /// Bubbles for a drag: the user's enabled actions for that file type, in order, max 6.
-    static func actions(for urls: [URL], disabled: Set<String>) -> [FileAction] {
+    static func actions(for urls: [URL], disabled: Set<String>, presets: [CompressionPreset] = []) -> [FileAction] {
         let kinds = Set(urls.map(kind))
         let kind: FileKind = kinds.count == 1 ? kinds.first! : .other
-        let list = allActions(for: kind).filter { a in
+        var list = allActions(for: kind).filter { a in
             !disabled.contains("\(kind)/\(a.id)") && (a != .mergePDFs || urls.count > 1) && useful(a, for: urls)
         }
+        // Pro presets sit right after Compress (or first, if Compress is hidden).
+        let extra = presets.filter { $0.showInShake && $0.handles(kind) }.map(FileAction.preset)
+        let at = list.firstIndex(of: .compress).map { $0 + 1 } ?? 0
+        list.insert(contentsOf: extra, at: at)
         return Array(list.prefix(Tokens.Size.lensMaxOnScreen))
     }
 
@@ -251,8 +266,8 @@ final class FileActionRunner {
         }
         let before = OutputLocation.size(original), after = OutputLocation.size(output)
         // Before → after sizes only make sense for compression.
-        env.shelf.add([output], originalBytes: action == .compress ? [output: before] : [:])
-        if action == .compress, after < before {
+        env.shelf.add([output], originalBytes: action.isCompression ? [output: before] : [:])
+        if action.isCompression, after < before {
             env.showToast("Saved \((before - after).formattedBytes)")
         } else if let f = converted {
             env.showToast("Converted to \(f.title)")
@@ -261,7 +276,7 @@ final class FileActionRunner {
         }
     }
 
-    nonisolated private static func perform(_ action: FileAction, url: URL, settings: CompressionSettings,
+    nonisolated static func perform(_ action: FileAction, url: URL, settings: CompressionSettings,
                                             service: CompressionService,
                                             progress: @escaping @Sendable (Double) -> Void) async throws -> URL? {
         switch action {
@@ -278,6 +293,7 @@ final class FileActionRunner {
         case .mute: return try await VideoCompressor.mute(url, progress: progress)
         case .speedUp: return try await VideoCompressor.speedUp(url, factor: 2, progress: progress)
         case .convert(let f): return try await Converter.convert(url, to: f, progress: progress)
+        case .preset(let p): return try await PresetRunner.run(p, url: url, progress: progress)
         case .mergePDFs, .shelf, .airDrop, .zip, .copyPath: return nil
         }
     }

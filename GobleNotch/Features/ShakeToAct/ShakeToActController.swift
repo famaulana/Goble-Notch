@@ -32,6 +32,7 @@ final class ShakeToActController {
     }
 
     private func handle(_ event: PointerEvent) {
+        if case .moved = event { return }        // plain moves (the vast majority) are never used here
         guard let env, env.settings.shakeEnabled else { return }
         switch event {
         case .down:
@@ -63,7 +64,8 @@ final class ShakeToActController {
         guard let env else { return }
         let urls = env.pointer.currentDragURLs()
         guard !urls.isEmpty else { return }
-        let actions = FileActionCatalog.actions(for: urls, disabled: Set(env.settings.disabledShakeActions))
+        let actions = FileActionCatalog.actions(for: urls, disabled: Set(env.settings.disabledShakeActions),
+                                                presets: env.pro.has(.automations) ? env.settings.presets : [])
         guard !actions.isEmpty else { return }
         model.actions = actions
         model.fileCount = urls.count

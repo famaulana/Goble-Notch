@@ -11,7 +11,7 @@ struct OpenBodyView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HeaderRow(page: model.page)
+            HeaderRow(page: model.page, tabs: model.tabs(in: model.group)) { switchTab(to: $0) }
                 .frame(height: Tokens.Size.headerHeight)
                 .padding(.top, headerTop)
 
@@ -35,7 +35,7 @@ struct OpenBodyView: View {
                 SideChevron(side: .right) { step(1) }.frame(width: Tokens.Open.sideInset)
             }
 
-            PageDots(pages: model.pages, current: model.page) { go(to: $0) }
+            PageDots(groups: model.groups, current: model.group) { go(to: $0) }
                 .frame(height: Tokens.Size.pageDotsHeight)
                 .padding(.bottom, Tokens.Open.dotsBottom)
         }
@@ -70,9 +70,16 @@ struct OpenBodyView: View {
         model.step(delta)
     }
 
-    private func go(to page: PageID) {
-        let pages = model.pages
-        direction = (pages.firstIndex(of: page) ?? 0) >= (pages.firstIndex(of: model.page) ?? 0) ? 1 : -1
+    private func go(to target: PageGroup) {
+        let groups = model.groups
+        direction = (groups.firstIndex(of: target) ?? 0) >= (groups.firstIndex(of: model.group) ?? 0) ? 1 : -1
+        model.select(group: target)
+    }
+
+    /// Tabs inside a group slide the same way as swipes (left tab → from the left).
+    private func switchTab(to page: PageID) {
+        let tabs = model.group.tabs
+        direction = (tabs.firstIndex(of: page) ?? 0) >= (tabs.firstIndex(of: model.page) ?? 0) ? 1 : -1
         model.select(page)
     }
 
@@ -84,6 +91,8 @@ struct OpenBodyView: View {
         case .widgets: WidgetsPage(hub: env.widgets)
         case .shelf: ShelfPage(shelf: env.shelf)
         case .clipboard: ClipboardPage(history: env.clipboard, model: model)
+        case .agents: AgentsPage(hub: env.agents)
+        case .notifications: NotificationsPage(mirror: env.notifications)
         case .mirror: MirrorPage(service: env.mirror)
         case .apps: AppsPage(store: env.apps)
         case .play: PlayPage(engine: env.play)
@@ -95,6 +104,8 @@ struct OpenBodyView: View {
 /// next meeting) + date + bold time, right = live indicator. Ticks only while open.
 struct HeaderRow: View {
     let page: PageID
+    var tabs: [PageID] = []
+    var selectTab: (PageID) -> Void = { _ in }
     @Environment(AppEnvironment.self) private var env
 
     /// Layout: date + time are pinned to the exact centre of the body (= under the camera),
@@ -103,8 +114,12 @@ struct HeaderRow: View {
     var body: some View {
         ZStack {
             HStack(spacing: 0) {
-                Text(page.title).font(Tokens.Typography.pageTitle).foregroundStyle(Tokens.Color.text)
-                    .lineLimit(1)
+                if tabs.count > 1 {
+                    GroupTabs(tabs: tabs, current: page, select: selectTab)
+                } else {
+                    Text(page.title).font(Tokens.Typography.pageTitle).foregroundStyle(Tokens.Color.text)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 0)
                 HStack(spacing: Tokens.Spacing.s) {
                     LiveIndicator()
@@ -328,5 +343,52 @@ struct ConvertChooser: View {
 
     private func footnote(_ t: [ConvertFormat]) -> String {
         t.isEmpty ? "These files can't be converted together." : "Originals are kept. Results appear on the Shelf."
+    }
+}
+
+/// Header tabs for a group with several pages: the chosen tab shows its icon + name,
+/// the others only their icon (so three tabs still fit left of the clock).
+struct GroupTabs: View {
+    let tabs: [PageID]
+    let current: PageID
+    let select: (PageID) -> Void
+    @Environment(AppEnvironment.self) private var env
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(tabs) { tab in
+                let on = tab == current
+                Button { select(tab) } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: tab.symbol).font(.system(size: 11, weight: .semibold))
+                        if on { Text(tab.title).font(Tokens.Typography.caption.weight(.semibold)).lineLimit(1) }
+                    }
+                    .foregroundStyle(on ? Tokens.Color.text : Tokens.Color.textSecondary)
+                    .padding(.horizontal, on ? 9 : 7).frame(height: 24)
+                    .background(Capsule().fill(on ? Tokens.Color.hoverCircle : .clear))
+                    .overlay(alignment: .topTrailing) {
+                        if !on && hasNews(tab) {
+                            Circle().fill(Tokens.Color.accentBlue).frame(width: 6, height: 6).offset(x: -3, y: 3)
+                        }
+                    }
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help(tab.title)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .animation(.notchQuick, value: current)
+    }
+
+    /// A small dot on a tab that has something new for you.
+    private func hasNews(_ tab: PageID) -> Bool {
+        switch tab {
+        case .notifications: !env.notifications.items.isEmpty
+        case .clipboard: false
+        case .shelf: !env.shelf.items.isEmpty
+        default: false
+        }
     }
 }

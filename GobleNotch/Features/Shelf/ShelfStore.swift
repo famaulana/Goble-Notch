@@ -52,6 +52,11 @@ final class ShelfStore: NotchFeature {
                         right: .text("\(items.count)"))
     }
 
+    /// Demo mode: start with a few of the demo files (when ~/Desktop/Goble Demo exists).
+    func start() {
+        if DemoMode.isEnabled { add(DemoData.shelfFiles) }
+    }
+
     func add(_ urls: [URL], originalBytes: [URL: Int64] = [:]) {
         let existing = Set(items.map(\.url))
         for url in urls where !existing.contains(url) {

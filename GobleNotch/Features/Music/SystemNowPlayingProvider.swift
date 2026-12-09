@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 
 /// Reads macOS's own "Now Playing" (what Control Center shows) through the open-source
 /// `media-control` CLI (BSD-3-Clause, `brew install media-control`). This covers YouTube Music
@@ -110,9 +111,10 @@ final class SystemNowPlayingProvider: NowPlayingProvider {
         }
 
         if let b64 = p["artworkData"] as? String {
-            let key = "\(title)|\(b64.count)"
+            let key = "\(title)|\(b64.utf8.count)"     // base64 is ASCII: same value, O(1)
             if key != lastArtworkKey, let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters) {
-                lastArtwork = NSImage(data: data)
+                // Decode straight to a small thumbnail; the full-size cover is never kept.
+                lastArtwork = Self.artworkThumbnail(data)
                 lastArtworkKey = key
             }
         } else if !lastArtworkKey.hasPrefix(title + "|") {
@@ -123,6 +125,16 @@ final class SystemNowPlayingProvider: NowPlayingProvider {
                           album: p["album"] as? String ?? "", duration: duration,
                           position: min(elapsed, duration > 0 ? duration : elapsed), positionDate: .now,
                           isPlaying: playing, artwork: lastArtwork, sourceID: id)
+    }
+
+    /// 320 px max (160 pt @2x, the largest the artwork is ever shown), via ImageIO.
+    private static func artworkThumbnail(_ data: Data) -> NSImage? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let opts = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 320] as CFDictionary
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts) else { return nil }
+        return NSImage(cgImage: cg, size: NSSize(width: CGFloat(cg.width) / 2, height: CGFloat(cg.height) / 2))
     }
 
     private static func number(_ p: [String: Any], _ key: String, _ microKey: String, scaleMicros: String) -> Double? {

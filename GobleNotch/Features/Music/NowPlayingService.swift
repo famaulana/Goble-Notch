@@ -341,12 +341,25 @@ final class SpotifyProvider: ScriptablePlayerProvider {
 
 extension NSImage {
     /// Small copy for ears and the Music page; keeps memory low.
+    /// One side × side pt bitmap at 2× (what lockFocus produced on Retina), drawn with
+    /// CoreGraphics instead of lockFocus (deprecated, main-thread-bound, screen-dependent).
     func downsampled(to side: CGFloat) -> NSImage {
         let target = NSSize(width: side, height: side)
-        let out = NSImage(size: target)
-        out.lockFocus()
-        draw(in: NSRect(origin: .zero, size: target), from: .zero, operation: .copy, fraction: 1)
-        out.unlockFocus()
-        return out
+        let px = Int(side * 2)
+        var proposed = CGRect(x: 0, y: 0, width: px, height: px)   // picks the best rep for 2×
+        guard let cg = cgImage(forProposedRect: &proposed, context: nil, hints: nil),
+              let ctx = CGContext(data: nil, width: px, height: px, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            let out = NSImage(size: target)          // fallback: the previous implementation
+            out.lockFocus()
+            draw(in: NSRect(origin: .zero, size: target), from: .zero, operation: .copy, fraction: 1)
+            out.unlockFocus()
+            return out
+        }
+        ctx.interpolationQuality = .high
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: px, height: px))
+        guard let small = ctx.makeImage() else { return self }
+        return NSImage(cgImage: small, size: target)
     }
 }

@@ -6,3 +6,12 @@ DerivedData/
 dist/
 *.dmg
 __pycache__/
+marketing/
+
+# Licence server (server/license-worker): local secrets and tooling
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+node_modules/
+.wrangler/

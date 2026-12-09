@@ -14,8 +14,9 @@ final class FinderServices: NSObject {
     }
 
     func register() {
-        NSApp.servicesProvider = self
-        NSUpdateDynamicServices()
+        NSApp.servicesProvider = self      // stays synchronous: a launch-time service request needs it
+        // Refreshing the system Services list isn't needed for the first frame: after launch.
+        DispatchQueue.main.async { NSUpdateDynamicServices() }
     }
 
     @objc func run(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString>) {

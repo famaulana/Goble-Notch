@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.1.0 — 2026-12-07
+
+Agent Island, Automations, synced lyrics, Pip Wardrobe, more games, glass themes and Sync, notifications in the notch, five swipe stops, Intel Mac support, and a lighter app.
+
+**Everything is free.** There is no Pro tier, no licence, no trial and nothing to buy: every feature below works for everyone, on every Mac, with no account.
+
+**New features (all free)**
+- **Agent Island**: a new Agents page and ears for Claude Code (official hooks) and Codex (`notify`). See each session's project and state, Allow / Deny permission requests from the notch, or hand them back to the terminal; a chime when an agent finishes. Local only (127.0.0.1, per-install token). Unanswered requests go back to the terminal after 45 s (adjustable).
+- **Automations**: presets (Under 10 MB, Instagram, Web, Email 5 MB, or your own: target size, long edge, format) as Shake-to-Act bubbles; watch folders that compress new images, videos and PDFs (one click for the Screenshots folder), optionally replacing the original; "Compress Files with Goble Notch" in the Shortcuts app.
+- **Synced lyrics** on the Music page from LRCLIB (free, open, no account). Cached on disk.
+- **Pip Wardrobe**: 9 hats (incl. peci and Merah Putih) and 3 skins (Ghost, Starry and Golden).
+- **More games**: Catch and Hop, with their own high scores.
+- **Glass themes**: Honey, Ocean, Rose, Forest, Grape, Midnight.
+- **Sync**: settings, pet, theme, bubbles and presets through iCloud Drive (Settings → Sync).
+
+**Also new**
+- **Intel Macs**: Goble Notch now runs on Intel Macs (macOS 14+) with every feature. Intel Macs have no notch, so they use the virtual notch. Intel has its own download, `GobleNotch-1.1.0-Intel.dmg`; `GobleNotch-1.1.0.dmg` remains the Apple Silicon build, so each download carries one architecture and stays small.
+- **Notifications in the notch**: other apps' notifications (WhatsApp, Slack, Mail, Reminders…) show as a glass card under the closed notch and on a new Notifications page; click one to open its app. Turn on Do Not Disturb to stop the macOS banners and get them only in the notch. Needs Full Disk Access (read-only; nothing is saved or sent). Per-app on/off in Settings → Notifications.
+- **Simpler notch: 5 swipe stops with header tabs**: instead of 10 pages in a row, the notch now has five stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play**; **Agents** is a sixth stop. Swipe or use the dots to move between stops, and use the tabs in the header to switch inside one (the chosen tab shows icon and name, the others icon only; a blue dot marks new notifications or shelf files). Each stop remembers its last tab. Settings → Pages now lists pages by stop (manual reordering is gone).
+- **New pet picker**: live preview with Pet · Hat · Skin tabs and one tile style.
+- **Hides in full screen**: the notch gets out of the way when a movie, game or presentation is full screen on that display (other displays keep it); ⌥⌘Space still opens it. Settings → General → Hide in full screen.
+
+**Agent Island details**
+- Requests read in plain words ("wants to run a command · npm test", "edit a file · path"); multiple-choice questions go straight to the terminal.
+- Each session shows what it's doing right now, and each background helper agent gets its own line; "Finished" waits for the last helper.
+- The menu-bar pet glows honey while an agent works, and orange with a "!" when one is waiting for you.
+
+**Faster and lighter**
+- Lighter launch: the notch and menu-bar icon come first; weather, calendar, camera and widgets are created only when you use them, and there's no weather location lookup at launch.
+- Fewer wake-ups: the header status ticks every second only during a focus timer or in the hour before a meeting; the Notification Center check runs in the background.
+- Less memory: album art is kept as a small thumbnail, the lyrics cache holds 20 songs, and the Settings window is released when you close it (its position and section come back next time).
+- Smaller app: built with -Osize, binary 2.99 → 2.68 MB.
+- Fix: the clipboard no longer deletes images still in its history when it turns back on.
+
 ## 1.0.0 — 2026-11-30
 
 First release. Apple Silicon, macOS 14+.

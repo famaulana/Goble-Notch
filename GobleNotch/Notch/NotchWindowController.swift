@@ -7,6 +7,13 @@ final class NotchWindowController {
     let model: NotchViewModel
     private let panel: NotchPanel
     private let dropTarget: NotchDropTargetView
+    /// An app is full screen on this display (Settings → General → Hide in full screen).
+    private(set) var fullScreenHidden = false
+    /// A shortcut opened the notch over the full-screen app; re-hide once it closes.
+    private var overrideShown = false
+    /// The panel is ordered out; nothing may bring it back except show().
+    private var panelHidden = false
+    private var rehideTask: Task<Void, Never>?
 
     init(screen: NSScreen, env: AppEnvironment) {
         let geometry = NotchGeometry.make(for: screen)
@@ -44,8 +51,8 @@ final class NotchWindowController {
         model.onInteractivityChange = { [weak panel] interactive in
             panel?.ignoresMouseEvents = !interactive
         }
-        model.onKeyFocusChange = { [weak panel] key in
-            guard let panel else { return }
+        model.onKeyFocusChange = { [weak self, weak panel] key in
+            guard let panel, self?.panelHidden != true else { return }
             if key {
                 panel.makeKey()   // non-activating: the other app stays frontmost
             } else if panel.isKeyWindow {
@@ -54,6 +61,58 @@ final class NotchWindowController {
                 panel.orderFrontRegardless()
             }
         }
+        model.onPresentationChange = { [weak self] new in
+            guard new == .closed else { return }
+            self?.overrideEnded()
+        }
+        panel.orderFrontRegardless()
+    }
+
+    // MARK: Hide in full screen
+
+    func setFullScreenHidden(_ hidden: Bool) {
+        guard hidden != fullScreenHidden else { return }
+        fullScreenHidden = hidden
+        if hidden {
+            if !overrideShown { hide() }     // open by shortcut: re-hidden when it closes
+        } else {
+            overrideShown = false
+            rehideTask?.cancel()
+            show()
+        }
+    }
+
+    /// A shortcut (⌥⌘Space, ⌥⌘V, menu bar icon) wants this notch: bring it back for this one
+    /// opening even though an app is full screen here.
+    func revealForShortcut() {
+        guard fullScreenHidden else { return }
+        rehideTask?.cancel()
+        overrideShown = true
+        show()
+    }
+
+    private func overrideEnded() {
+        guard overrideShown else { return }
+        rehideTask?.cancel()
+        // Let the close spring play before the panel goes away.
+        rehideTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled, let self, self.model.presentation == .closed else { return }
+            self.overrideShown = false
+            if self.fullScreenHidden { self.hide() }
+        }
+    }
+
+    private func hide() {
+        if model.presentation != .closed { model.close() }
+        model.suppressed = true
+        panelHidden = true
+        panel.orderOut(nil)
+    }
+
+    private func show() {
+        model.suppressed = false
+        panelHidden = false
         panel.orderFrontRegardless()
     }
 
@@ -65,7 +124,10 @@ final class NotchWindowController {
         panel.setFrame(g.panelFrame, display: false) // only on screen change, never per frame
     }
 
-    func tearDown() { panel.orderOut(nil) }
+    func tearDown() {
+        rehideTask?.cancel()
+        panel.orderOut(nil)
+    }
 }
 
 /// Panel content view that receives file drops for the whole notch.

@@ -51,16 +51,28 @@ final class ClipboardHistory: NotchFeature {
     }()
 
     func start() {
+        // Demo mode: sample entries in memory. No pasteboard polling, no image cache.
+        if DemoMode.isEnabled { entries = DemoData.clipboard(); return }
         Self.removeLeftoverImages()
+        // Don't create a timer that setEnabled(false) would cancel right away at launch.
+        if env?.settings.clipboardEnabled ?? true { startTimer() }
+    }
+
+    func setEnabled(_ enabled: Bool) {
+        guard !DemoMode.isEnabled else { return }
+        if enabled {
+            // Re-enabling (e.g. on screen unlock) must not delete images the history still shows.
+            if timer == nil { Self.removeLeftoverImages(keeping: imageURLs); startTimer() }
+        } else { timer?.cancel(); timer = nil }
+    }
+
+    private func startTimer() {
+        guard timer == nil else { return }
         let t = DispatchSource.makeTimerSource(queue: .main)
         t.schedule(deadline: .now() + 1, repeating: .milliseconds(750), leeway: .milliseconds(500))
         t.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.check() } }
         t.resume()
         timer = t
-    }
-
-    func setEnabled(_ enabled: Bool) {
-        if enabled { if timer == nil { start() } } else { timer?.cancel(); timer = nil }
     }
 
     private func check() {
@@ -111,7 +123,7 @@ final class ClipboardHistory: NotchFeature {
         withNotchAnimation(.notchQuick) {
             entries.insert(entry, at: 0)
             if entries.count > limit {
-                for old in entries[limit...] { if case .image(let u) = old.kind { try? FileManager.default.removeItem(at: u) } }
+                for old in entries[limit...] { if case .image(let u) = old.kind { Self.deleteStored(u) } }
                 entries.removeLast(entries.count - limit)
             }
             enforceImageLimits()
@@ -128,7 +140,7 @@ final class ClipboardHistory: NotchFeature {
             count += 1
             bytes += OutputLocation.size(u)
             if count > Self.maxImages || bytes > Self.maxImageDiskBytes {
-                try? FileManager.default.removeItem(at: u)
+                Self.deleteStored(u)
                 drop.insert(e.id)
             }
         }
@@ -148,11 +160,25 @@ final class ClipboardHistory: NotchFeature {
     }
 
     /// History lives in memory only, so image files from a previous run are orphans.
-    nonisolated private static func removeLeftoverImages() {
+    /// Image files still referenced by history entries.
+    private var imageURLs: Set<URL> {
+        Set(entries.compactMap { if case .image(let u) = $0.kind { u.standardizedFileURL } else { nil } })
+    }
+
+    /// Deletes stored images that no history entry points to (at launch: all of them).
+    nonisolated private static func removeLeftoverImages(keeping keep: Set<URL> = []) {
         let fm = FileManager.default
-        for f in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] {
+        for f in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        where !keep.contains(f.standardizedFileURL) {
             try? fm.removeItem(at: f)
         }
+    }
+
+    /// Deletes a stored clipboard image. Demo entries point at the user's demo files, so
+    /// demo mode never deletes anything.
+    private static func deleteStored(_ url: URL) {
+        guard !DemoMode.isEnabled else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     /// Put an entry back on the pasteboard (doesn't re-add it to history).
@@ -189,12 +215,12 @@ final class ClipboardHistory: NotchFeature {
     }
 
     func remove(_ entry: ClipEntry) {
-        if case .image(let u) = entry.kind { try? FileManager.default.removeItem(at: u) }
+        if case .image(let u) = entry.kind { Self.deleteStored(u) }
         withNotchAnimation(.notchQuick) { entries.removeAll { $0.id == entry.id } }
     }
 
     func clear() {
-        for e in entries { if case .image(let u) = e.kind { try? FileManager.default.removeItem(at: u) } }
+        for e in entries { if case .image(let u) = e.kind { Self.deleteStored(u) } }
         withNotchAnimation(.notchQuick) { entries.removeAll() }
     }
 }
