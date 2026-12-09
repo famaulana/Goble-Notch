@@ -172,8 +172,8 @@ final class AppSettings {
 
     // Goble Pro
     /// Set by AppEnvironment; reads the observable ProStore, so views refresh when Pro changes.
-    @ObservationIgnored var isPro: () -> Bool = { false }
-    @ObservationIgnored var isSupporter: () -> Bool = { false }
+    @ObservationIgnored var isPro: () -> Bool = { ProStore.everythingFree }
+    @ObservationIgnored var isSupporter: () -> Bool = { ProStore.everythingFree }
     var glassTheme: GlassTheme { didSet { save(glassTheme.rawValue, "glassTheme") } }
     var effectiveGlassTheme: GlassTheme { isPro() ? glassTheme : .smoke }
     var showLyrics: Bool { didSet { save(showLyrics, "showLyrics") } }

@@ -14,7 +14,9 @@ settings:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: targeted
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    # Apple Silicon only → no x86_64 slice, ~half the binary.
+    # Default (dev + the main DMG) is arm64 only → no x86_64 slice, ~half the binary.
+    # The Intel release DMG is a separate build: scripts/release.sh overrides
+    # `ARCHS=x86_64 EXCLUDED_ARCHS=""` on the xcodebuild command line (command-line settings win).
     ARCHS: arm64
     EXCLUDED_ARCHS: x86_64
     ENABLE_HARDENED_RUNTIME: YES

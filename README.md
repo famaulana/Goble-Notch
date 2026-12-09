@@ -17,7 +17,7 @@
 <p align="center">
   <a href="https://github.com/famaulana/Goble-Notch/releases/latest"><img src="https://img.shields.io/github/v/release/famaulana/Goble-Notch?style=flat-square&label=download&color=FFC848&cacheSeconds=600" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-111?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+">
-  <img src="https://img.shields.io/badge/Apple%20Silicon-only-111?style=flat-square" alt="Apple Silicon only">
+  <img src="https://img.shields.io/badge/Apple%20Silicon%20%26%20Intel-supported-111?style=flat-square" alt="Apple Silicon &amp; Intel">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/famaulana/Goble-Notch?style=flat-square&color=5AA0FF&cacheSeconds=3600" alt="License GPL-3.0"></a>
   <a href="https://github.com/famaulana/Goble-Notch/stargazers"><img src="https://img.shields.io/github/stars/famaulana/Goble-Notch?style=flat-square&color=50DC96&cacheSeconds=600" alt="GitHub stars"></a>
   <a href="https://trakteer.id/famaulana/gift"><img src="https://img.shields.io/badge/%E2%98%95%20Trakteer-support-BE1E2D?style=flat-square" alt="Support on Trakteer"></a>
@@ -71,13 +71,17 @@ No notch? It draws a glass "virtual notch" in your menu bar instead.
 
 ## Install
 
-1. Download **`GobleNotch-x.y.z.dmg`** from [Releases](https://github.com/famaulana/Goble-Notch/releases/latest).
+1. Download the DMG for your Mac from [Releases](https://github.com/famaulana/Goble-Notch/releases/latest):
+   - **Apple Silicon** (M1 or newer): **`GobleNotch-x.y.z.dmg`**
+   - **Intel**: **`GobleNotch-x.y.z-Intel.dmg`**
+
+   Not sure? Apple menu → **About This Mac**. A "Chip" line (M1, M2 …) means Apple Silicon; "Processor … Intel" means Intel.
 2. Open it and drag **Goble Notch** into **Applications**.
 3. Open it. Look for the little pixel face in your menu bar; there's no Dock icon.
 
 > **"Goble Notch can't be opened"?** Builds that aren't notarized yet show this warning. Right-click the app → **Open** → **Open**. You only need to do this once.
 
-**You need:** a Mac with Apple Silicon (M1 or newer) and macOS 14 Sonoma or later. The Liquid Glass look needs macOS 26; older versions get frosted glass.
+**You need:** an Apple Silicon or Intel Mac with macOS 14 Sonoma or later. Everything works on both, Goble Pro included. Intel Macs have no notch, so they get the virtual notch. The Liquid Glass look needs macOS 26; older versions get frosted glass.
 
 **Tip:** turn on *Settings → General → Launch at login* so it's always there.
 
@@ -336,7 +340,7 @@ Change them in *Settings → Shortcuts*.
 
 **Does it work on Macs without a notch?** Yes. It draws a glass "virtual notch" in the menu bar, or you can hide it and use **⌥⌘Space**.
 
-**Intel Macs?** No. It's built for Apple Silicon only, which keeps it small and fast.
+**Intel Macs?** Yes, on macOS 14 or later, Goble Pro included. Intel Macs have no notch, so Goble draws its virtual notch. Intel has a separate download: **`GobleNotch-x.y.z-Intel.dmg`**. Each DMG holds only its own architecture, which keeps both small.
 
 **Music isn't showing.** Apple Music and Spotify need no setup (allow the control prompt once). For anything else, `brew install media-control` and restart Goble Notch.
 

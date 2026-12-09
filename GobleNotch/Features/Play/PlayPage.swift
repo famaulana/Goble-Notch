@@ -267,8 +267,10 @@ struct PetPicker: View {
                     }
                 }
             }
-            Text("Golden is a thank-you for Supporters.").font(Tokens.Typography.caption)
-                .foregroundStyle(Tokens.Color.textTertiary)
+            if !ProStore.everythingFree {
+                Text("Golden is a thank-you for Supporters.").font(Tokens.Typography.caption)
+                    .foregroundStyle(Tokens.Color.textTertiary)
+            }
             if !pro { proNote }
         }
     }

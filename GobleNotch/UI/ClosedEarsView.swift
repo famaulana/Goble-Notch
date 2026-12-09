@@ -80,9 +80,12 @@ struct WaveformGlyph: View {
             let t = context.date.timeIntervalSinceReferenceDate
             HStack(spacing: 2) {
                 ForEach(0..<4, id: \.self) { i in
-                    let phase = sin(t * (5 + Double(i) * 1.7) + Double(i))
+                    // Typed steps: one long inline expression times out the x86_64 type-checker.
+                    let k = Double(i)
+                    let phase: Double = sin(t * (5 + k * 1.7) + k)
+                    let height: CGFloat = playing ? 5 + 7 * CGFloat((phase + 1) / 2) : 3
                     Capsule().fill(Tokens.Color.text)
-                        .frame(width: 2.5, height: playing ? 5 + 7 * CGFloat((phase + 1) / 2) : 3)
+                        .frame(width: 2.5, height: height)
                 }
             }
             .frame(height: 14)

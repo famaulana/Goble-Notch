@@ -19,8 +19,8 @@ Key facts (for quick reference):
 | Pro | $12 one-time, 2 Macs (launch: $9 with code GOBLEPRO, first two weeks) |
 | Supporter | $29 one-time, 5 Macs, golden Pip, name in the credits |
 | Trial | 14-day Pro trial in the app, no account |
-| Needs | Apple Silicon, macOS 14+ (Liquid Glass look on macOS 26). Works without a notch |
-| Download | https://github.com/famaulana/Goble-Notch/releases/latest |
+| Needs | Apple Silicon or Intel Mac, macOS 14+ (Liquid Glass look on macOS 26). Goble Pro on both. Works without a notch (Intel Macs get the virtual notch) |
+| Download | https://github.com/famaulana/Goble-Notch/releases/latest (`GobleNotch-<v>.dmg` for Apple Silicon, separate `GobleNotch-<v>-Intel.dmg` for Intel) |
 | Source | https://github.com/famaulana/Goble-Notch |
 | Tip jar | https://trakteer.id/famaulana/gift |
 
@@ -101,7 +101,7 @@ Goble is made by one person (me) in Indonesia. If you try it, I'd love to hear w
 Download: https://goble-notch.famaulana.com/
 Source: https://github.com/famaulana/Goble-Notch
 
-Apple Silicon, macOS 14+.
+Apple Silicon and Intel Macs, macOS 14+. Goble Pro included.
 
 ---
 
@@ -117,7 +117,7 @@ Reddit is touchy about self-promotion. Post as yourself, say it's your app in th
 
 Hi r/macapps, I'm the developer of Goble Notch, so this is my own app. Full disclosure up front.
 
-Goble is a notch app for Apple Silicon Macs (macOS 14+, works on Macs without a notch too, as a virtual notch). It's free and open source (GPL-3.0), with no account and no tracking. The free part isn't a demo: compress and convert images, video and PDFs with no limits, all on-device, plus a file shelf, music controls, calendar, clipboard history, a camera mirror, a menu-bar icon rescuer and a little pixel pet.
+Goble is a notch app for Apple Silicon and Intel Macs (macOS 14+, works on Macs without a notch too, as a virtual notch; Intel has a separate download). It's free and open source (GPL-3.0), with no account and no tracking. The free part isn't a demo: compress and convert images, video and PDFs with no limits, all on-device, plus a file shelf, music controls, calendar, clipboard history, a camera mirror, a menu-bar icon rescuer and a little pixel pet.
 
 What's new in 1.1.0 (all free):
 
@@ -141,7 +141,7 @@ Honest feedback welcome, especially from people on Macs without a notch or with 
 
 Disclosure: I'm the developer. Goble Notch is my own app.
 
-It turns the MacBook notch (or a virtual one on notch-less Macs and external displays) into a small hub: drop files to compress or convert them on-device with no limits, shake a dragged file to get actions around the cursor, plus a shelf, music, calendar, clipboard history and a pixel pet. Free and open source (GPL-3.0), no account, no tracking. Apple Silicon, macOS 14+.
+It turns the MacBook notch (or a virtual one on notch-less Macs and external displays) into a small hub: drop files to compress or convert them on-device with no limits, shake a dragged file to get actions around the cursor, plus a shelf, music, calendar, clipboard history and a pixel pet. Free and open source (GPL-3.0), no account, no tracking. Apple Silicon and Intel, macOS 14+.
 
 1.1.0 adds notifications as a glass card under the closed notch (read-only via Full Disk Access; nothing saved or sent), a simpler 5-stop layout, and a performance pass (~0% CPU idle, smaller binary).
 
@@ -175,7 +175,7 @@ New in 1.1.0 (free):
 
 And a new optional Goble Pro, one-time: Agent Island for Claude Code + Codex (Allow/Deny from the notch, local only), automations, synced lyrics, pet outfits (including a peci 🇮🇩), more games, themes and iCloud Sync. $12 for 2 Macs; for the first two weeks it's $9 with code GOBLEPRO. 14-day trial, no account.
 
-Needs Apple Silicon and macOS 14+. I'd love your feedback, bug reports included!
+Runs on Apple Silicon and Intel Macs with macOS 14+, Goble Pro included. I'd love your feedback, bug reports included!
 
 ---
 
@@ -185,7 +185,7 @@ Needs Apple Silicon and macOS 14+. I'd love your feedback, bug reports included!
 
 **Text:**
 
-Hi HN, I'm the developer. Goble Notch is a notch app for Apple Silicon Macs (macOS 14+), written in Swift with Apple frameworks only and no third-party dependencies. GPL-3.0, no account, no analytics.
+Hi HN, I'm the developer. Goble Notch is a notch app for Apple Silicon and Intel Macs (macOS 14+; separate arm64 and x86_64 DMGs), written in Swift with Apple frameworks only and no third-party dependencies. GPL-3.0, no account, no analytics.
 
 What it does: drop a file on the notch (or shake a file while dragging) to compress or convert it on-device: PNG palette quantization, JPG/HEIC quality search with a visual-similarity check, HEVC for video, image downsampling inside PDFs. It also has a file shelf, now-playing controls, calendar, clipboard history and a pixel pet. On Macs without a notch it draws a virtual one.
 
@@ -229,7 +229,7 @@ $12 untuk 2 Mac. Dua minggu pertama: $9 pakai kode GOBLEPRO. Bayar pakai kartu d
 
 **4/**
 Dibikin sendirian dari Indonesia, di waktu luang. Kalau nemu bug, kabarin aja 🙏
-Butuh Mac Apple Silicon, macOS 14 ke atas.
+Bisa di Mac Apple Silicon maupun Intel, macOS 14 ke atas, Pro juga.
 
 ### Facebook groups (mis. "MacBook Indonesia")
 
@@ -237,7 +237,7 @@ Butuh Mac Apple Silicon, macOS 14 ke atas.
 
 Halo semua 👋 Izin share aplikasi buatan saya sendiri ya.
 
-Namanya **Goble Notch**, aplikasi notch untuk Mac (Apple Silicon, macOS 14 ke atas). **Gratis dan open source**, tanpa akun, tanpa iklan, tanpa tracking. Mac yang nggak punya notch juga bisa, nanti muncul notch virtual.
+Namanya **Goble Notch**, aplikasi notch untuk Mac (Apple Silicon maupun Intel, macOS 14 ke atas). **Gratis dan open source**, tanpa akun, tanpa iklan, tanpa tracking. Mac yang nggak punya notch (termasuk Mac Intel) juga bisa, nanti muncul notch virtual. Buat Mac Intel ada file download sendiri.
 
 Bisa apa saja:
 ✅ Kompres & konversi gambar, video, PDF **tanpa batas**, semua diproses di Mac (nggak diupload ke mana-mana)
@@ -271,7 +271,7 @@ Ane mau share aplikasi buatan ane sendiri (jadi ini self-promo ya, biar fair). N
 - **Baru 1.1.0:** notifikasi WhatsApp/Slack/Mail tampil di notch (cuma baca)
 - Ringan: ~0% CPU pas diam, app cuma 2,68 MB
 
-**Syarat:** Mac Apple Silicon (M1 ke atas), macOS 14 ke atas. Mac tanpa notch juga bisa.
+**Syarat:** Mac Apple Silicon (M1 ke atas) atau Mac Intel, macOS 14 ke atas, Pro juga jalan di keduanya. Mac tanpa notch juga bisa (pakai notch virtual). Buat Mac Intel, download DMG yang versi Intel.
 
 **Pro (opsional, sekali bayar):** Agent Island buat Claude Code & Codex, otomasi, lirik tersinkron, baju Pip (ada peci & Merah Putih), game tambahan, tema, iCloud Sync. $12 untuk 2 Mac. Dua minggu pertama $9 pakai kode GOBLEPRO. Bayarnya pakai kartu dulu, QRIS / Rupiah segera hadir.
 

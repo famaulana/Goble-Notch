@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the DMG and publish it as a GitHub Release for the current version.
+# Build both DMGs (Apple Silicon + Intel) and publish them as a GitHub Release for the current version.
 #   TEAM_ID=… NOTARY_PROFILE=goble scripts/publish-release.sh   # signed + notarized
 #
 # Runs only from a clean `main` that contains the commit tagged v<version> (create the tag first:
@@ -27,6 +27,20 @@ git merge-base --is-ancestor "$TAG_COMMIT" main || { echo "✗ main doesn't cont
 REMOTE_TAG=$(git ls-remote origin "refs/tags/$TAG^{}" | awk '{print $1}')
 [[ -n "$REMOTE_TAG" ]] || REMOTE_TAG=$(git ls-remote origin "refs/tags/$TAG" | awk '{print $1}')
 
+# Build and check every asset before anything is pushed.
+rm -f dist/GobleNotch-"$VERSION"*.dmg dist/GobleNotch-"$VERSION"*.sha256
+scripts/release.sh
+DMG="dist/GobleNotch-$VERSION.dmg"              # Apple Silicon (arm64)
+DMG_INTEL="dist/GobleNotch-$VERSION-Intel.dmg"  # Intel (x86_64)
+ASSETS=("$DMG" "$DMG.sha256" "$DMG_INTEL" "$DMG_INTEL.sha256")
+for f in "${ASSETS[@]}"; do
+  [[ -f "$f" ]] || { echo "✗ Missing $f. scripts/release.sh must build both the Apple Silicon and the Intel DMG."; exit 1; }
+done
+# Unversioned copies so the website can link to releases/latest/download/<name> without a bump each release.
+cp "$DMG" dist/GobleNotch-AppleSilicon.dmg
+cp "$DMG_INTEL" dist/GobleNotch-Intel.dmg
+ASSETS+=(dist/GobleNotch-AppleSilicon.dmg dist/GobleNotch-Intel.dmg)
+
 git push -u origin main
 if [[ -z "$REMOTE_TAG" ]]; then
   git push origin "$TAG"
@@ -40,14 +54,11 @@ else
   exit 1
 fi
 
-scripts/release.sh
-DMG="dist/GobleNotch-$VERSION.dmg"
-
 if gh release view "$TAG" >/dev/null 2>&1; then
-  gh release upload "$TAG" "$DMG" "$DMG.sha256" --clobber
+  gh release upload "$TAG" "${ASSETS[@]}" --clobber
   gh release edit "$TAG" --notes-file "$NOTES"
 else
-  gh release create "$TAG" "$DMG" "$DMG.sha256" \
+  gh release create "$TAG" "${ASSETS[@]}" \
     --title "Goble Notch $VERSION" --notes-file "$NOTES" --latest
 fi
 echo "✓ https://github.com/famaulana/Goble-Notch/releases/tag/$TAG"

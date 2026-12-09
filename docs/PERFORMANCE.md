@@ -36,7 +36,7 @@ Target: **idle ≈ 0 % CPU, < 40 MB RAM, 120 Hz animation with zero hitches, bin
 - 180 ms close grace prevents flicker.
 
 ## 4. Size & build
-`LSUIElement = YES` · arm64 only · Release: whole-module, `-Osize`, thin LTO, dead-code stripping, strip all, dSYM separate, reflection metadata **kept** (SwiftUI needs it) · zero SPM packages (adding one needs a written reason + `scripts/size-report.sh`).
+`LSUIElement = YES` · arm64 by default; Intel ships as a separate x86_64-only DMG (`GobleNotch-<v>-Intel.dmg`), so neither download carries the other slice (archived binary in the 1.1.0 DMGs: arm64 2.75 MB / 2 749 008 B, x86_64 2.81 MB / 2 812 816 B, both well under the 4 MB budget) · Release: whole-module, `-Osize`, thin LTO, dead-code stripping, strip all, dSYM separate, reflection metadata **kept** (SwiftUI needs it) · zero SPM packages (adding one needs a written reason + `scripts/size-report.sh`).
 
 ## 5. Per-feature rules
 | Feature | Rule |

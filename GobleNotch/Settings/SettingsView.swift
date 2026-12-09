@@ -15,7 +15,7 @@ struct SettingsView: View {
         var title: String {
             switch self {
             case .general: "General"
-            case .pro: "Goble Pro"
+            case .pro: ProStore.everythingFree ? "Sync" : "Goble Pro"   // everything free: only Sync is left
             case .automations: "Automations"
             case .agents: "Agent Island"
             case .notifications: "Notifications"
@@ -34,7 +34,7 @@ struct SettingsView: View {
         var symbol: String {
             switch self {
             case .general: "gearshape"
-            case .pro: "sparkles"
+            case .pro: ProStore.everythingFree ? "arrow.triangle.2.circlepath.icloud" : "sparkles"
             case .automations: "wand.and.stars"
             case .agents: "terminal"
             case .notifications: "bell.badge"
@@ -319,7 +319,7 @@ private struct LookPane: View {
                                         .overlay { if locked { Image(systemName: "lock.fill").font(.system(size: 8)).foregroundStyle(.white) } }
                                 }
                                 .buttonStyle(.plain)
-                                .help(theme.isPro ? "\(theme.title) (Pro)" : theme.title)
+                                .help(theme.isPro && !ProStore.everythingFree ? "\(theme.title) (Pro)" : theme.title)
                             }
                         }
                     } label: {

@@ -269,8 +269,38 @@ final class ProLicenceTests: XCTestCase {
 
     @MainActor private func store(token: String?, at now: @escaping () -> Date, server: FakeServer, storage: MemoryStore = MemoryStore()) -> (ProStore, MemoryStore) {
         if let token { storage.write(token, for: "license") }
-        let pro = ProStore(now: now, storage: storage, transport: server.transport, publicKey: publicKey, device: device, registerAsCurrent: false)
+        let pro = ProStore(now: now, storage: storage, transport: server.transport, publicKey: publicKey, device: device,
+                           registerAsCurrent: false, licensingEnabled: true)
         return (pro, storage)
+    }
+
+    /// ProStore.everythingFree: every feature is on, and the default store reads nothing and never calls the server.
+    @MainActor func testEverythingFreeUnlocksAllWithoutLicensing() async throws {
+        try XCTSkipUnless(ProStore.everythingFree)
+        let server = FakeServer()
+        let storage = MemoryStore()
+        storage.write(try token(issued: issued, exp: issued + 30 * day), for: "license")
+        let pro = ProStore(now: { self.issued + 26 * self.day }, storage: storage, transport: server.transport,
+                           publicKey: publicKey, device: device, registerAsCurrent: false)
+        XCTAssertFalse(pro.licensingEnabled)
+        XCTAssertTrue(pro.isPro)
+        XCTAssertTrue(pro.isSupporter)
+        XCTAssertTrue(ProFeature.allCases.allSatisfy(pro.has))
+        XCTAssertNil(pro.license, "no Keychain read")
+        XCTAssertFalse(pro.canStartTrial)
+        pro.startTrial()
+        XCTAssertNil(storage.read("trialStart"))
+        XCTAssertFalse(pro.consumeTrialEndedNotice())
+        await pro.refreshIfNeeded()
+        await pro.activate(key: "GOBLE-AAAA-BBBB-CCCC-DDDD")
+        await pro.resend(email: "a@b.co")
+        await pro.requestReset(key: "GOBLE-AAAA-BBBB-CCCC-DDDD")
+        await pro.reset(key: "GOBLE-AAAA-BBBB-CCCC-DDDD", code: "1234")
+        XCTAssertEqual(server.callCount, 0)
+        do {
+            _ = try await ProStore.livePost("refresh", ["token": "x"])
+            XCTFail("live client must not go online")
+        } catch {}
     }
 
     func testTokenWithExpVerifiesAndDecodes() throws {

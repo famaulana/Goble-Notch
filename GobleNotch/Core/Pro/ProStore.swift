@@ -175,6 +175,14 @@ struct KeychainStore: ProSecureStore {
 @Observable
 @MainActor
 final class ProStore {
+    /// Pro is switched off (2026-12-09): every Pro and Supporter feature is free for everyone and
+    /// the licence server is shut down. While this is true `isPro` / `isSupporter` / `has(_:)` are
+    /// always true, the app never reads the Keychain licence or trial, never contacts the licence
+    /// server (no activation, renewal, trial), and every buy / licence / trial UI is hidden.
+    /// Set it to false to bring licensing back (the Worker in server/license-worker would need
+    /// redeploying first; see docs/LICENSING.md).
+    nonisolated static let everythingFree = true
+
     static let trialDays = 14
 
     /// The Cloudflare Worker in server/license-worker, reachable at two addresses. Tried in order
@@ -218,24 +226,30 @@ final class ProStore {
     @ObservationIgnored private let publicKey: String
     @ObservationIgnored private let device: String
     @ObservationIgnored private var refreshing = false
+    /// False while `everythingFree` is on: no Keychain reads, no trial, no server calls.
+    @ObservationIgnored let licensingEnabled: Bool
 
+    /// `licensingEnabled` defaults to `!everythingFree`; tests pass true to exercise the licence logic.
     init(now: @escaping () -> Date = { .now },
          storage: ProSecureStore = KeychainStore(),
          transport: @escaping LicenseTransport = ProStore.livePost,
          publicKey: String = ProStore.publicKeyBase64,
          device: String = DeviceID.current,
-         registerAsCurrent: Bool = true) {
+         registerAsCurrent: Bool = true,
+         licensingEnabled: Bool = !ProStore.everythingFree) {
         self.now = now
         self.storage = storage
         self.transport = transport
         self.publicKey = publicKey
         self.device = device
+        self.licensingEnabled = licensingEnabled
+        if registerAsCurrent { Self.current = self }
+        guard licensingEnabled else { return }   // everything free: no licence or trial bookkeeping
         if let token = storage.read("license"), let lic = Self.verify(token, publicKey: publicKey, device: device),
            lic.freshness(at: now()) != .lapsed {
             license = lic
         }
         if let raw = storage.read("trialStart"), let t = Double(raw) { trialStart = Date(timeIntervalSince1970: t) }
-        if registerAsCurrent { Self.current = self }
     }
 
     // MARK: State
@@ -248,9 +262,10 @@ final class ProStore {
 
     var isTrialActive: Bool { license == nil && trialDaysLeft > 0 }
     var trialEnded: Bool { license == nil && trialStart != nil && trialDaysLeft == 0 }
-    var canStartTrial: Bool { license == nil && trialStart == nil }
+    var canStartTrial: Bool { licensingEnabled && license == nil && trialStart == nil }
 
     var isPro: Bool {
+        if Self.everythingFree { return true }
         #if DEBUG
         // Building it yourself in Debug? Pro is on. Settings → Goble Pro can simulate free.
         if !UserDefaults.standard.bool(forKey: "pro.simulateFree") { return true }
@@ -262,6 +277,7 @@ final class ProStore {
 
     /// Supporter licence: golden Pip + a line in the credits.
     var isSupporter: Bool {
+        if Self.everythingFree { return true }
         #if DEBUG
         if !UserDefaults.standard.bool(forKey: "pro.simulateFree") { return true }
         #endif
@@ -281,7 +297,7 @@ final class ProStore {
     // MARK: Trial
 
     func startTrial() {
-        guard canStartTrial else { return }
+        guard licensingEnabled, canStartTrial else { return }
         let start = now()
         trialStart = start
         storage.write(String(start.timeIntervalSince1970), for: "trialStart")   // survives reinstalls
@@ -289,7 +305,7 @@ final class ProStore {
 
     /// True once, the first launch after the trial ran out (for the one quiet toast).
     func consumeTrialEndedNotice() -> Bool {
-        guard trialEnded, !UserDefaults.standard.bool(forKey: "pro.trialEndNoticeShown") else { return false }
+        guard licensingEnabled, trialEnded, !UserDefaults.standard.bool(forKey: "pro.trialEndNoticeShown") else { return false }
         UserDefaults.standard.set(true, forKey: "pro.trialEndNoticeShown")
         return true
     }
@@ -298,7 +314,7 @@ final class ProStore {
 
     func activate(key raw: String) async {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return }
+        guard licensingEnabled, !key.isEmpty else { return }
         busy = true; lastError = nil; info = nil
         defer { busy = false }
         do {
@@ -327,7 +343,7 @@ final class ProStore {
     /// Frees this Mac's seat so the key can be used on another Mac. Pro turns off here even when
     /// the server can't be reached; the seat can then be freed with "Free my Macs".
     func deactivate() async {
-        guard license != nil else { return }
+        guard licensingEnabled, license != nil else { return }
         busy = true; lastError = nil; info = nil
         defer { busy = false }
         var freed = false
@@ -348,7 +364,7 @@ final class ProStore {
     @discardableResult
     func refreshIfNeeded() async -> Bool {
         let wasPro = license != nil
-        guard !refreshing,
+        guard licensingEnabled, !refreshing,
               let token = storage.read("license"),
               let current = Self.verify(token, publicKey: publicKey, device: device) else { return false }
         let at = now()
@@ -400,7 +416,7 @@ final class ProStore {
     /// Emails every key bought with this address. The reply is the same whether or not it bought.
     func resend(email raw: String) async {
         let email = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !email.isEmpty else { return }
+        guard licensingEnabled, !email.isEmpty else { return }
         busy = true; lastError = nil; info = nil
         defer { busy = false }
         do {
@@ -415,7 +431,7 @@ final class ProStore {
     /// Emails a one-time code to the address that bought `key`.
     func requestReset(key raw: String) async {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return }
+        guard licensingEnabled, !key.isEmpty else { return }
         busy = true; lastError = nil; info = nil
         defer { busy = false }
         do {
@@ -433,6 +449,7 @@ final class ProStore {
 
     /// Frees every Mac on `key` with the emailed code, then activates this Mac.
     func reset(key raw: String, code: String) async {
+        guard licensingEnabled else { return }
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         busy = true; lastError = nil; info = nil
         do {
@@ -471,7 +488,9 @@ final class ProStore {
     nonisolated static let liveServers = LicenseServerList(servers: licenseServers, defaults: .standard)
 
     nonisolated static let livePost: LicenseTransport = { path, body in
-        try await liveServers.post(path, body, send: send)
+        // Belt and braces: with everything free the live client never goes online.
+        if everythingFree { throw URLError(.cancelled) }
+        return try await liveServers.post(path, body, send: send)
     }
 
     /// One request to one server. Throws when it can't be reached or doesn't answer with our JSON.

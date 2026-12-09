@@ -1,5 +1,9 @@
 # Goble Pro licensing runbook
 
+> **Pro is disabled since 2026-12-09: everything is free and the licensing infra is shut down.
+> The code stays in the repo; set `ProStore.everythingFree = false` to bring it back (the infra
+> would need redeploying).**
+
 Fully automated: buyers get a key by email, activate in the app, move or free their Macs, and
 recover lost keys without you touching anything. You only act on Mayar refunds (one admin call);
 Creem refunds and disputes revoke automatically.

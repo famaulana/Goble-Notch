@@ -17,7 +17,7 @@ struct CompressFilesIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
-        guard ProStore.current?.has(.automations) == true else {
+        guard ProStore.everythingFree || ProStore.current?.has(.automations) == true else {
             throw IntentError.needsPro
         }
         let defaults = AppSettings()

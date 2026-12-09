@@ -46,7 +46,9 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
         case .widgets: "Weather, system load, a scratch note and a colour picker."
         case .shelf: "A temporary place to keep files while you work."
         case .clipboard: "Everything you copied recently, images included."
-        case .agents: "Agent Island (Pro): Claude Code and Codex sessions, and their permission requests."
+        case .agents: ProStore.everythingFree
+            ? "Agent Island: Claude Code and Codex sessions, and their permission requests."
+            : "Agent Island (Pro): Claude Code and Codex sessions, and their permission requests."
         case .notifications: "Notifications from your other apps, in the notch instead of banners."
         case .mirror: "A quick camera and mic check before a call."
         case .apps: "Your favourite apps and Shortcuts, one click away."
@@ -108,8 +110,10 @@ enum PageID: String, CaseIterable, Identifiable, Codable {
         case .play: [
             "Click to throw the ball, or drag and release to throw harder.",
             "🥕 feeds, ✋ pets. You can also click the pet.",
-            "🎨 changes the pet and its colour (and, with Pro, its hat and skin).",
-            "Runner is free. Catch and Hop come with Goble Pro.",
+            ProStore.everythingFree ? "🎨 changes the pet, its colour, its hat and its skin."
+                : "🎨 changes the pet and its colour (and, with Pro, its hat and skin).",
+            ProStore.everythingFree ? "Three games: Runner, Catch and Hop."
+                : "Runner is free. Catch and Hop come with Goble Pro.",
         ]
         }
     }

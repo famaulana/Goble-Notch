@@ -14,127 +14,130 @@ struct ProPane: View {
         @Bindable var s = env.settings
         let pro = env.pro
         Form {
-            Section {
-                HStack(spacing: 12) {
-                    Image(systemName: "sparkles").font(.system(size: 26)).foregroundStyle(ProBadge.honey)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(pro.license != nil ? "Goble \(pro.license!.planTitle)" : "Goble Pro").font(.title3.weight(.semibold))
-                        Text(pro.statusLine).font(.callout).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if pro.canStartTrial {
-                        Button("Try free for 14 days") {
-                            pro.startTrial()
-                            env.proStatusChanged()
-                        }
-                        .buttonStyle(.borderedProminent).tint(ProBadge.honey).foregroundStyle(.black)
-                    }
-                }
-                Hint("Everything you can do by hand stays free, forever: unlimited compress and convert, Shelf, Clipboard, Music, Today, Mirror and the rest. Pro adds new superpowers on top, for a one-time price.")
-            }
-
-            Section {
-                ForEach(ProFeature.allCases) { f in
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: f.symbol).frame(width: 20).foregroundStyle(ProBadge.honey)
+            // Everything free (ProStore.everythingFree): no plan, trial, buy or licence UI; only Sync stays.
+            if !ProStore.everythingFree {
+                Section {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles").font(.system(size: 26)).foregroundStyle(ProBadge.honey)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(f.title).font(.body.weight(.medium))
-                            Text(f.blurb).font(.caption).foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                            Text(pro.license != nil ? "Goble \(pro.license!.planTitle)" : "Goble Pro").font(.title3.weight(.semibold))
+                            Text(pro.statusLine).font(.callout).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if pro.has(f) { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                        if pro.canStartTrial {
+                            Button("Try free for 14 days") {
+                                pro.startTrial()
+                                env.proStatusChanged()
+                            }
+                            .buttonStyle(.borderedProminent).tint(ProBadge.honey).foregroundStyle(.black)
+                        }
                     }
+                    Hint("Everything you can do by hand stays free, forever: unlimited compress and convert, Shelf, Clipboard, Music, Today, Mirror and the rest. Pro adds new superpowers on top, for a one-time price.")
                 }
-            } header: { Text("What's in Pro") }
 
-            if let lic = pro.license {
                 Section {
-                    LabeledContent("Plan", value: lic.planTitle)
-                    LabeledContent("Email", value: lic.email)
-                    LabeledContent("Key", value: "•••• \(lic.keyHint)")
-                    LabeledContent("Macs", value: "\(lic.seats) per licence")
-                    HStack {
-                        Spacer()
-                        Button("Move to another Mac…") {
-                            Task { await pro.deactivate(); env.proStatusChanged() }
+                    ForEach(ProFeature.allCases) { f in
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: f.symbol).frame(width: 20).foregroundStyle(ProBadge.honey)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(f.title).font(.body.weight(.medium))
+                                Text(f.blurb).font(.caption).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer()
+                            if pro.has(f) { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
                         }
-                        .disabled(pro.busy)
                     }
-                    Hint("Frees this Mac's seat so you can activate the key on another Mac. Pro turns off here.")
-                    if !lic.isSupporter {
-                        Link(destination: ProStore.buySupporterGlobalURL) {
-                            Label("Become a Supporter · $29", systemImage: "heart")
+                } header: { Text("What's in Pro") }
+
+                if let lic = pro.license {
+                    Section {
+                        LabeledContent("Plan", value: lic.planTitle)
+                        LabeledContent("Email", value: lic.email)
+                        LabeledContent("Key", value: "•••• \(lic.keyHint)")
+                        LabeledContent("Macs", value: "\(lic.seats) per licence")
+                        HStack {
+                            Spacer()
+                            Button("Move to another Mac…") {
+                                Task { await pro.deactivate(); env.proStatusChanged() }
+                            }
+                            .disabled(pro.busy)
                         }
-                        Hint("Supporter covers 5 Macs and adds a golden Pip and your name in the credits.")
-                    }
-                    if let notice = pro.notice {
-                        Text(notice).font(.caption).foregroundStyle(.orange)
-                    }
-                } header: { Text("Licence") }
-            } else {
-                Section {
-                    if let notice = pro.notice {
-                        Label(notice, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
-                    }
-                    HStack {
-                        Link(destination: ProStore.buyGlobalURL) {
-                            Label("Buy Pro · $12", systemImage: "creditcard")
+                        Hint("Frees this Mac's seat so you can activate the key on another Mac. Pro turns off here.")
+                        if !lic.isSupporter {
+                            Link(destination: ProStore.buySupporterGlobalURL) {
+                                Label("Become a Supporter · $29", systemImage: "heart")
+                            }
+                            Hint("Supporter covers 5 Macs and adds a golden Pip and your name in the credits.")
                         }
-                        Spacer()
-                        Link(destination: ProStore.buySupporterGlobalURL) {
-                            Label("Become a Supporter · $29", systemImage: "heart")
+                        if let notice = pro.notice {
+                            Text(notice).font(.caption).foregroundStyle(.orange)
                         }
-                        if ProStore.mayarEnabled {
-                            Link(destination: ProStore.buyIndonesiaURL) {
-                                Label("Beli Pro · Rp 99.000 (QRIS)", systemImage: "qrcode")
+                    } header: { Text("Licence") }
+                } else {
+                    Section {
+                        if let notice = pro.notice {
+                            Label(notice, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                        }
+                        HStack {
+                            Link(destination: ProStore.buyGlobalURL) {
+                                Label("Buy Pro · $12", systemImage: "creditcard")
+                            }
+                            Spacer()
+                            Link(destination: ProStore.buySupporterGlobalURL) {
+                                Label("Become a Supporter · $29", systemImage: "heart")
+                            }
+                            if ProStore.mayarEnabled {
+                                Link(destination: ProStore.buyIndonesiaURL) {
+                                    Label("Beli Pro · Rp 99.000 (QRIS)", systemImage: "qrcode")
+                                }
                             }
                         }
-                    }
-                    Hint("One-time payment by card (via Creem), yours forever. Pro covers 2 Macs. Supporter covers 5 Macs and adds a golden Pip and your name in the credits. QRIS (Rupiah) coming soon.")
-                    HStack {
-                        TextField("Licence key", text: $key, prompt: Text("Paste the key from your receipt email"))
-                            .textFieldStyle(.roundedBorder)
-                            .onSubmit(activate)
-                        Button(pro.busy ? "Checking…" : "Activate", action: activate)
-                            .disabled(pro.busy || key.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                    if let error = pro.lastError {
-                        Text(error).font(.caption).foregroundStyle(.red)
-                    }
-                    if let info = pro.info {
-                        Text(info).font(.caption).foregroundStyle(.secondary)
-                    }
-                    if pro.resetCodeSent {
+                        Hint("One-time payment by card (via Creem), yours forever. Pro covers 2 Macs. Supporter covers 5 Macs and adds a golden Pip and your name in the credits. QRIS (Rupiah) coming soon.")
                         HStack {
-                            TextField("Reset code", text: $resetCode, prompt: Text("Code from the email, e.g. 7K2M-QX9P"))
+                            TextField("Licence key", text: $key, prompt: Text("Paste the key from your receipt email"))
                                 .textFieldStyle(.roundedBorder)
-                                .onSubmit(freeMacs)
-                            Button("Free my Macs", action: freeMacs)
-                                .disabled(pro.busy || resetCode.trimmingCharacters(in: .whitespaces).isEmpty)
-                            Button("Cancel") { resetCode = ""; pro.cancelReset() }.buttonStyle(.link)
-                        }
-                    } else if pro.offerReset {
-                        HStack {
-                            Button("Free my Macs…") { Task { await pro.requestReset(key: key) } }
+                                .onSubmit(activate)
+                            Button(pro.busy ? "Checking…" : "Activate", action: activate)
                                 .disabled(pro.busy || key.trimmingCharacters(in: .whitespaces).isEmpty)
-                            Spacer()
                         }
-                        Hint("Lost a Mac or can't open it? We'll email a one-time code to the address that bought this key. The code frees every Mac on the key, then this Mac activates.")
-                    }
-                    Hint("Activation checks the key once. Goble then renews it quietly about once a month, and keeps Pro on for two weeks if it can't reach the server.")
-                } header: { Text("Get Pro") }
+                        if let error = pro.lastError {
+                            Text(error).font(.caption).foregroundStyle(.red)
+                        }
+                        if let info = pro.info {
+                            Text(info).font(.caption).foregroundStyle(.secondary)
+                        }
+                        if pro.resetCodeSent {
+                            HStack {
+                                TextField("Reset code", text: $resetCode, prompt: Text("Code from the email, e.g. 7K2M-QX9P"))
+                                    .textFieldStyle(.roundedBorder)
+                                    .onSubmit(freeMacs)
+                                Button("Free my Macs", action: freeMacs)
+                                    .disabled(pro.busy || resetCode.trimmingCharacters(in: .whitespaces).isEmpty)
+                                Button("Cancel") { resetCode = ""; pro.cancelReset() }.buttonStyle(.link)
+                            }
+                        } else if pro.offerReset {
+                            HStack {
+                                Button("Free my Macs…") { Task { await pro.requestReset(key: key) } }
+                                    .disabled(pro.busy || key.trimmingCharacters(in: .whitespaces).isEmpty)
+                                Spacer()
+                            }
+                            Hint("Lost a Mac or can't open it? We'll email a one-time code to the address that bought this key. The code frees every Mac on the key, then this Mac activates.")
+                        }
+                        Hint("Activation checks the key once. Goble then renews it quietly about once a month, and keeps Pro on for two weeks if it can't reach the server.")
+                    } header: { Text("Get Pro") }
 
-                Section {
-                    DisclosureGroup("Lost your key?", isExpanded: $showResend) {
-                        HStack {
-                            TextField("Email", text: $resendEmail, prompt: Text("The email you bought with"))
-                                .textFieldStyle(.roundedBorder)
-                                .onSubmit(sendKey)
-                            Button("Email my key", action: sendKey)
-                                .disabled(pro.busy || !resendEmail.contains("@"))
+                    Section {
+                        DisclosureGroup("Lost your key?", isExpanded: $showResend) {
+                            HStack {
+                                TextField("Email", text: $resendEmail, prompt: Text("The email you bought with"))
+                                    .textFieldStyle(.roundedBorder)
+                                    .onSubmit(sendKey)
+                                Button("Email my key", action: sendKey)
+                                    .disabled(pro.busy || !resendEmail.contains("@"))
+                            }
+                            Hint("We'll send every Goble Pro key bought with that address.")
                         }
-                        Hint("We'll send every Goble Pro key bought with that address.")
                     }
                 }
             }
@@ -153,19 +156,21 @@ struct ProPane: View {
                 }
             } header: { Text("Sync") }
 
-            if !ProStore.supporters.isEmpty {
+            if !ProStore.everythingFree && !ProStore.supporters.isEmpty {
                 Section {
                     Text(ProStore.supporters.joined(separator: " · ")).font(.callout).foregroundStyle(.secondary)
                 } header: { Text("Thank you, supporters 💛") }
             }
 
             #if DEBUG
-            Section {
-                Toggle("Simulate the free version", isOn: Binding(
-                    get: { UserDefaults.standard.bool(forKey: "pro.simulateFree") },
-                    set: { UserDefaults.standard.set($0, forKey: "pro.simulateFree"); env.proStatusChanged() }))
-                Hint("Debug builds have Pro on. Turn this on to see the free app and the Pro locks.")
-            } header: { Text("Developer") }
+            if !ProStore.everythingFree {
+                Section {
+                    Toggle("Simulate the free version", isOn: Binding(
+                        get: { UserDefaults.standard.bool(forKey: "pro.simulateFree") },
+                        set: { UserDefaults.standard.set($0, forKey: "pro.simulateFree"); env.proStatusChanged() }))
+                    Hint("Debug builds have Pro on. Turn this on to see the free app and the Pro locks.")
+                } header: { Text("Developer") }
+            }
             #endif
         }
     }

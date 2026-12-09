@@ -29,10 +29,15 @@ struct ProLockedView: View {
 }
 
 /// "Try Pro free for 14 days" while the trial is unused, otherwise "See Goble Pro".
+/// Hidden while `ProStore.everythingFree` is on.
 struct ProActionButton: View {
     @Environment(AppEnvironment.self) private var env
 
     var body: some View {
+        if !ProStore.everythingFree { button }
+    }
+
+    private var button: some View {
         Button {
             if env.pro.canStartTrial {
                 env.pro.startTrial()
@@ -52,10 +57,14 @@ struct ProActionButton: View {
     }
 }
 
-/// Small honey "PRO" pill.
+/// Small honey "PRO" pill. Draws nothing while `ProStore.everythingFree` is on.
 struct ProBadge: View {
     static let honey = Color(red: 1, green: 0.784, blue: 0.282)     // #FFC848, the brand honey
     var body: some View {
+        if !ProStore.everythingFree { pill }
+    }
+
+    private var pill: some View {
         Text("PRO").font(.system(size: 8, weight: .heavy)).tracking(0.5)
             .foregroundStyle(Color(red: 0.1, green: 0.07, blue: 0.02))
             .padding(.horizontal, 5).frame(height: 13)
@@ -72,7 +81,7 @@ struct ProGate<Content: View>: View {
     @Environment(AppEnvironment.self) private var env
 
     var body: some View {
-        if env.pro.has(feature) {
+        if ProStore.everythingFree || env.pro.has(feature) {
             content
         } else {
             content.disabled(true).opacity(0.45)

@@ -97,13 +97,16 @@ final class AppEnvironment {
         updates.start()
         automations.reconcile()
         sync.reconcile()
-        if pro.consumeTrialEndedNotice() {
-            Task { [weak self] in
-                try? await Task.sleep(for: .seconds(3))
-                self?.showToast("Your Pro trial ended. Everything free keeps working.")
+        // ProStore.everythingFree: no trial notice and no licence renewal (the server is shut down).
+        if !ProStore.everythingFree {
+            if pro.consumeTrialEndedNotice() {
+                Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(3))
+                    self?.showToast("Your Pro trial ended. Everything free keeps working.")
+                }
             }
+            refreshProLicence(after: .seconds(8))
         }
-        refreshProLicence(after: .seconds(8))
         // Displays asleep / screen locked: stop background checks entirely, resume on return.
         EnergyMonitor.shared.onAwayChange = { [weak self] away in
             guard let self else { return }
@@ -139,6 +142,7 @@ final class AppEnvironment {
     /// Quiet licence renewal, well after launch so it never competes with the first frames.
     /// ProStore only goes online in a licence's last week, at most once a day.
     private func refreshProLicence(after delay: Duration) {
+        guard !ProStore.everythingFree else { return }
         Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard let self else { return }

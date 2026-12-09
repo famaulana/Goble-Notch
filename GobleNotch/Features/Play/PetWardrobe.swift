@@ -69,7 +69,7 @@ enum PetSkin: String, CaseIterable, Codable, Identifiable {
     var title: String {
         switch self {
         case .plain: "Your colour"
-        case .gold: "Golden (Supporter)"
+        case .gold: ProStore.everythingFree ? "Golden" : "Golden (Supporter)"
         case .ghost: "Ghost"
         case .midnight: "Starry"
         }

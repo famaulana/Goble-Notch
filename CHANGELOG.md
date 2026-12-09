@@ -2,24 +2,23 @@
 
 ## 1.1.0 — 2026-12-07
 
-**Goble Pro**, notifications in the notch, five swipe stops, and a lighter app.
+Agent Island, Automations, synced lyrics, Pip Wardrobe, more games, glass themes and Sync, notifications in the notch, five swipe stops, Intel Mac support, and a lighter app.
 
-**Nothing that was free changed.** Everything you can do by hand stays free, forever. Goble Pro adds new extras on top: one-time $12 (launch price $9 with code GOBLEPRO for the first two weeks), 2 Macs, with a 14-day trial that needs no account. Supporter ($29) covers 5 Macs and adds a golden Pip and your name in the credits.
+**Everything is free.** There is no Pro tier, no licence, no trial and nothing to buy: every feature below works for everyone, on every Mac, with no account.
 
-**Goble Pro**
+**New features (all free)**
 - **Agent Island**: a new Agents page and ears for Claude Code (official hooks) and Codex (`notify`). See each session's project and state, Allow / Deny permission requests from the notch, or hand them back to the terminal; a chime when an agent finishes. Local only (127.0.0.1, per-install token). Unanswered requests go back to the terminal after 45 s (adjustable).
 - **Automations**: presets (Under 10 MB, Instagram, Web, Email 5 MB, or your own: target size, long edge, format) as Shake-to-Act bubbles; watch folders that compress new images, videos and PDFs (one click for the Screenshots folder), optionally replacing the original; "Compress Files with Goble Notch" in the Shortcuts app.
 - **Synced lyrics** on the Music page from LRCLIB (free, open, no account). Cached on disk.
-- **Pip Wardrobe**: 9 hats (incl. peci and Merah Putih) and 3 skins (Ghost, Starry, and Golden for Supporters).
+- **Pip Wardrobe**: 9 hats (incl. peci and Merah Putih) and 3 skins (Ghost, Starry and Golden).
 - **More games**: Catch and Hop, with their own high scores.
 - **Glass themes**: Honey, Ocean, Rose, Forest, Grape, Midnight.
-- **Sync**: settings, pet, theme, bubbles and presets through iCloud Drive.
-- Settings → Goble Pro: trial, licence key, "Become a Supporter", "Move to another Mac". Payments by card through Creem; QRIS (Rupiah) via Mayar is coming soon.
-- Licence: checked once at activation, then verified offline. It renews quietly online every 30 days and keeps working offline in between, with 14 days of grace if the server can't be reached. Lost your key? "Email my key" resends it; all seats taken? "Free my Macs" frees them with a code sent to your email.
+- **Sync**: settings, pet, theme, bubbles and presets through iCloud Drive (Settings → Sync).
 
-**New for everyone (free)**
+**Also new**
+- **Intel Macs**: Goble Notch now runs on Intel Macs (macOS 14+) with every feature. Intel Macs have no notch, so they use the virtual notch. Intel has its own download, `GobleNotch-1.1.0-Intel.dmg`; `GobleNotch-1.1.0.dmg` remains the Apple Silicon build, so each download carries one architecture and stays small.
 - **Notifications in the notch**: other apps' notifications (WhatsApp, Slack, Mail, Reminders…) show as a glass card under the closed notch and on a new Notifications page; click one to open its app. Turn on Do Not Disturb to stop the macOS banners and get them only in the notch. Needs Full Disk Access (read-only; nothing is saved or sent). Per-app on/off in Settings → Notifications.
-- **Simpler notch: 5 swipe stops with header tabs**: instead of 10 pages in a row, the notch now has five stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play**; **Agents** joins as a sixth stop with Pro. Swipe or use the dots to move between stops, and use the tabs in the header to switch inside one (the chosen tab shows icon and name, the others icon only; a blue dot marks new notifications or shelf files). Each stop remembers its last tab. Settings → Pages now lists pages by stop (manual reordering is gone).
+- **Simpler notch: 5 swipe stops with header tabs**: instead of 10 pages in a row, the notch now has five stops: **Now** (Music | Notifications), **Files** (Shelf | Clipboard), **Today**, **Tools** (Widgets | Apps | Mirror) and **Play**; **Agents** is a sixth stop. Swipe or use the dots to move between stops, and use the tabs in the header to switch inside one (the chosen tab shows icon and name, the others icon only; a blue dot marks new notifications or shelf files). Each stop remembers its last tab. Settings → Pages now lists pages by stop (manual reordering is gone).
 - **New pet picker**: live preview with Pet · Hat · Skin tabs and one tile style.
 - **Hides in full screen**: the notch gets out of the way when a movie, game or presentation is full screen on that display (other displays keep it); ⌥⌘Space still opens it. Settings → General → Hide in full screen.
 
@@ -34,9 +33,6 @@
 - Less memory: album art is kept as a small thumbnail, the lyrics cache holds 20 songs, and the Settings window is released when you close it (its position and section come back next time).
 - Smaller app: built with -Osize, binary 2.99 → 2.68 MB.
 - Fix: the clipboard no longer deletes images still in its history when it turns back on.
-
-**Also**
-- The Agents page only joins the page dots with Pro, so the free app never shows a locked page.
 
 ## 1.0.0 — 2026-11-30
 
